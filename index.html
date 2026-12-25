@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mozvox — a fast, light music player for your own music files</title>
+  <meta name="description" content="mozvox is a fast, light music player for Linux and Windows. Smart playlists, lyrics that follow the song, an equalizer and themes.">
+  <meta property="og:title" content="mozvox">
+  <meta property="og:description" content="A fast, light music player for your own music files.">
+  <meta property="og:image" content="https://mozvox.github.io/screenshot/home.webp">
+  <link rel="icon" type="image/png" href="mozvox-256.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    :root { --mv-accent: #3f51b5; --mv-accent-2: #7c4dff; --mv-pink: #e91e63; }
+    [data-bs-theme=dark] { --mv-accent: #8c9eff; --mv-accent-2: #b39ddb; --mv-pink: #ff6b9d; }
+    html { scroll-snap-type: y proximity; scroll-behavior: smooth; scrollbar-gutter: stable; }
+    html.lock { overflow: hidden; }
+    body { overflow-x: hidden; }
+    [v-cloak] { display: none; }
+
+    /* Every section fills the screen. */
+    .panel { min-height: 100dvh; scroll-snap-align: start; position: relative; display: flex; align-items: center; padding: 5rem 0 4rem; overflow: hidden; isolation: isolate; }
+    .panel.first { padding-top: 3rem; padding-bottom: 3rem; }
+    .panel > .container, .panel > .container-fluid { position: relative; z-index: 1; }
+
+    /* one soft backdrop for the whole page, so the sections run into each other */
+    body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background: radial-gradient(48rem 34rem at 100% 0%, color-mix(in srgb, var(--mv-accent) 16%, transparent), transparent), radial-gradient(44rem 30rem at 0% 100%, color-mix(in srgb, var(--mv-pink) 12%, transparent), transparent), radial-gradient(40rem 28rem at 0% 0%, color-mix(in srgb, var(--mv-accent-2) 10%, transparent), transparent); }
+    /* sound rings: in the top right corner of the first screen, and in the bottom left corner of the last one */
+    .panel::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+    .deco-rings-top::after { background: repeating-radial-gradient(circle at calc(100% + 120px) -120px, transparent 0 46px, color-mix(in srgb, var(--mv-accent) 20%, transparent) 46px 48px);
+      -webkit-mask-image: radial-gradient(circle at calc(100% + 120px) -120px, #000, transparent 62%); mask-image: radial-gradient(circle at calc(100% + 120px) -120px, #000, transparent 62%); }
+    .deco-rings::after { background: repeating-radial-gradient(circle at -120px calc(100% + 120px), transparent 0 46px, color-mix(in srgb, var(--mv-accent) 20%, transparent) 46px 48px);
+      -webkit-mask-image: radial-gradient(circle at -120px calc(100% + 120px), #000, transparent 62%); mask-image: radial-gradient(circle at -120px calc(100% + 120px), #000, transparent 62%); }
+
+    /* the bar on top: it fades out of the page color, and stays away on the first screen */
+    .topbar { position: fixed; z-index: 30; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: .9rem 1.5rem 2.2rem; pointer-events: none;
+      background: linear-gradient(to bottom, var(--bs-body-bg) 35%, transparent); transition: opacity .3s, transform .3s; }
+    .topbar.away { opacity: 0; transform: translateY(-1rem); }
+    .topbar.away > * { pointer-events: none; }
+    .topbar > * { pointer-events: auto; }
+    .brand { display: flex; align-items: center; gap: .55rem; font-weight: 800; letter-spacing: -.02em; color: var(--bs-body-color); text-decoration: none; font-size: 1.1rem; }
+    .brand img { width: 28px; height: 28px; }
+    .topbar .tools { display: flex; align-items: center; gap: .6rem; }
+    /* light / dark: one round button, the sun and the moon turn into each other */
+    .mode { position: relative; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 70%, transparent);
+      backdrop-filter: blur(6px); color: var(--bs-body-color); display: grid; place-items: center; overflow: hidden; cursor: pointer; transition: border-color .2s, transform .2s; }
+    .mode:hover { border-color: var(--mv-accent); transform: scale(1.06); }
+    .mode i { position: absolute; font-size: 1.05rem; line-height: 1; transition: transform .5s cubic-bezier(.3, .9, .3, 1), opacity .3s; }
+    .mode .moon { opacity: 0; transform: rotate(-90deg) scale(.4); }
+    .mode.dark .sun { opacity: 0; transform: rotate(90deg) scale(.4); } .mode.dark .moon { opacity: 1; transform: none; }
+    .side-nav { position: fixed; z-index: 30; right: 1rem; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: .15rem; align-items: flex-end; }
+    .side-nav a { display: flex; align-items: center; gap: .65rem; text-decoration: none; color: var(--bs-secondary-color); padding: .3rem .25rem; font-size: .8rem; font-weight: 600; }
+    .side-nav a span { opacity: 0; transform: translateX(.4rem); transition: .2s; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .4rem; padding: .1rem .5rem; white-space: nowrap; pointer-events: none; }
+    .side-nav a:hover span { opacity: 1; transform: none; }
+    .side-nav a i { width: .6rem; height: .6rem; border-radius: 50%; border: 2px solid currentColor; transition: .2s; }
+    .side-nav a.on { color: var(--mv-accent); }
+    .side-nav a.on i { background: var(--mv-accent); transform: scale(1.5); }
+
+    .btn-mv { --bs-btn-bg: var(--mv-accent); --bs-btn-border-color: var(--mv-accent); --bs-btn-hover-bg: color-mix(in srgb, var(--mv-accent) 85%, black);
+      --bs-btn-hover-border-color: var(--mv-accent); --bs-btn-color: #fff; --bs-btn-hover-color: #fff; --bs-btn-active-bg: var(--mv-accent); --bs-btn-active-color: #fff; }
+    [data-bs-theme=dark] .btn-mv { --bs-btn-color: #10131f; --bs-btn-hover-color: #10131f; --bs-btn-active-color: #10131f; }
+    .gradient-text { background: linear-gradient(90deg, var(--mv-accent), var(--mv-pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .badge-pill { display: inline-flex; align-items: center; gap: .5rem; padding: .3rem .85rem .3rem .4rem; border: 1px solid var(--bs-border-color); border-radius: 2rem; background: color-mix(in srgb, var(--bs-body-bg) 75%, transparent); font-size: .85rem; font-weight: 650; }
+    .badge-pill .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--bs-secondary-color); }
+    .badge-pill { color: var(--bs-body-color); }
+    .hero-lead { max-width: 28rem; }
+    .hero-chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 600; padding: .3rem .7rem; border-radius: .6rem; background: color-mix(in srgb, var(--mv-accent) 10%, transparent); color: var(--bs-body-color); }
+    .hero-chip i { color: var(--mv-accent); }
+    .hero-cta { box-shadow: 0 .8rem 1.6rem -.6rem color-mix(in srgb, var(--mv-accent) 70%, transparent); font-weight: 650; }
+    .link-more { font-weight: 650; text-decoration: none; color: var(--bs-body-color); }
+    .link-more i { display: inline-block; transition: transform .2s; } .link-more:hover i { transform: translateY(3px); }
+    h1.display { font-weight: 850; letter-spacing: -.04em; line-height: 1.02; font-size: clamp(2.3rem, 4vw, 3.6rem); }
+    h2.title { font-weight: 800; letter-spacing: -.03em; line-height: 1.05; font-size: clamp(2rem, 3.6vw, 3.2rem); }
+    .kicker { text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; font-weight: 700; color: var(--mv-accent); }
+    .tick { padding-left: 1.3rem; } .tick li { margin-bottom: .5rem; } .tick li::marker { color: var(--mv-accent); content: "✓  "; font-weight: 700; }
+    /* the Linux and Windows pictures take the color of the text around them */
+    .ico { width: 1.15em; height: 1.15em; vertical-align: -.2em; fill: currentColor; }
+    .ico.big { width: 3rem; height: 3rem; color: var(--mv-accent); }
+
+    /* a window around the screenshots */
+    .window { border-radius: .9rem; overflow: hidden; border: 1px solid var(--bs-border-color); background: var(--bs-body-bg);
+      box-shadow: 0 2rem 4rem -1.2rem rgba(20, 24, 60, .45), 0 .25rem .75rem rgba(20, 24, 60, .12); }
+    .window-bar { height: 1.9rem; display: flex; align-items: center; gap: .4rem; padding: 0 .85rem; background: var(--bs-tertiary-bg); border-bottom: 1px solid var(--bs-border-color); }
+    .window-bar i { width: .62rem; height: .62rem; border-radius: 50%; background: var(--bs-secondary-bg); border: 1px solid var(--bs-border-color); }
+    .window-bar span { margin: 0 auto; font-size: .72rem; color: var(--bs-secondary-color); transform: translateX(-1.1rem); }
+    /* on Windows the title bars of the pictures look like Windows: the title on the left, the three buttons on the right */
+    .wc { display: none; }
+    .win .window-bar { padding-right: 0; }
+    .win .window-bar > i { display: none; }
+    .win .window-bar > span { margin: 0 auto 0 0; transform: none; font-size: .75rem; }
+    .win .wc { display: flex; align-self: stretch; font-style: normal; }
+    .wc b { width: 2.6rem; display: grid; place-items: center; font-weight: 400; font-size: .62rem; color: var(--bs-body-color); }
+    .wc b.bi-square { font-size: .55rem; }
+    .wc b.bi-x-lg { font-size: .66rem; }
+    .window img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+    .hero-shot { width: min(58vw, 150dvh); }
+    /* the pictures of the first screen lie on top of each other and fade */
+    .rotator { display: grid; }
+    .rotator img { grid-area: 1 / 1; opacity: 0; transition: opacity 1s ease; pointer-events: none; }
+    .rotator img.on { opacity: 1; pointer-events: auto; }
+    .pager { display: flex; justify-content: center; gap: .5rem; margin-top: .9rem; }
+    .pager button { width: .55rem; height: .55rem; padding: 0; border-radius: 50%; border: 0; background: var(--bs-border-color); transition: .2s; }
+    .pager button.on { background: var(--mv-accent); width: 1.6rem; border-radius: .3rem; }
+    .collage { position: relative; padding-bottom: 14%; }
+    .collage .second { position: absolute; width: 58%; right: -3%; bottom: 0; }
+
+    .theme-pill { border: 1px solid var(--bs-border-color); background: var(--bs-body-bg); color: var(--bs-body-color); border-radius: 2rem; padding: .3rem .85rem; font-size: .85rem; font-weight: 600; transition: .15s; }
+    .theme-pill:hover { border-color: var(--mv-accent); }
+    .theme-pill.active { background: var(--mv-accent); border-color: var(--mv-accent); color: #fff; }
+    [data-bs-theme=dark] .theme-pill.active { color: #10131f; }
+    .theme-chip { cursor: pointer; border: 2px solid transparent; border-radius: .6rem; overflow: hidden; transition: transform .15s, border-color .15s; background: var(--bs-body-bg); }
+    .theme-chip:hover { transform: translateY(-2px); }
+    .theme-chip.active { border-color: var(--mv-accent); }
+    .theme-chip img { display: block; width: 100%; }
+    .theme-chip small { display: block; padding: .2rem .3rem; font-weight: 600; font-size: .68rem; }
+
+    /* the "handy" cards: the same shape, a picture in the middle of each */
+    .tile { height: 100%; border: 1px solid var(--bs-border-color); border-radius: 1rem; background: var(--bs-body-bg); padding: 1.25rem 1.4rem; display: flex; flex-direction: column; }
+    .tile h3 { font-size: 1.1rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: .5rem; }
+    .tile h3 i { color: var(--mv-accent); }
+    .tile p { margin: .25rem 0 0; }
+    .vis { flex: 1; min-height: 11rem; display: flex; align-items: center; justify-content: center; padding-top: 1rem; }
+    .toast-os { width: 100%; max-width: 100%; border-radius: .9rem; padding: .85rem; display: flex; gap: .8rem; align-items: center; background: #2b2e38; color: #f3f4f8; box-shadow: 0 1rem 2.2rem -.6rem rgba(0, 0, 0, .55); font-size: .9rem; }
+    .toast-os .cover { width: 3.6rem; height: 3.6rem; border-radius: .55rem; flex: none; background: linear-gradient(160deg, #1b1464, #d4145a); display: grid; place-items: center; font-size: .5rem; font-weight: 800; letter-spacing: .05em; text-align: center; color: #fff; }
+    .toast-os .app { font-size: .7rem; opacity: .65; display: flex; justify-content: space-between; margin-bottom: .1rem; }
+    .toast-os .title { font-weight: 650; } .toast-os .sub { opacity: .75; }
+    .tray-menu { width: 12rem; border-radius: .6rem; padding: .3rem; background: #2b2e38; color: #f3f4f8; font-size: .82rem; box-shadow: 0 1rem 2.2rem -.6rem rgba(0, 0, 0, .55); }
+    .tray-menu div { padding: .22rem .65rem; border-radius: .4rem; } .tray-menu div:hover { background: rgba(255, 255, 255, .1); }
+    .tray-menu hr { margin: .25rem 0; opacity: .2; }
+    .mini { flex-direction: row; align-items: center; gap: 1rem; padding: 1rem 1.2rem; height: auto; flex: 1; }
+    .mini .mini-text { flex: 1 1 0; min-width: 0; }
+    .mini .toast-os { width: 15rem; flex: none; padding: .6rem; font-size: .8rem; }
+    .mini .toast-os .cover { width: 2.8rem; height: 2.8rem; }
+    .mini .tray-menu { width: 9.5rem; flex: none; font-size: .75rem; }
+    .mini .tray-menu div { padding: .15rem .55rem; }
+    .keys { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem 1.5rem; width: 100%; }
+    .keys div { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--bs-secondary-color); }
+    .keys div span.k { white-space: nowrap; }
+    kbd { background: var(--bs-secondary-bg); color: var(--bs-body-color); border: 1px solid var(--bs-border-color); border-bottom-width: 2px; border-radius: .35rem; padding: .1rem .4rem; font-size: .8rem; }
+    .format-chip { font-family: var(--bs-font-monospace); font-size: .8rem; padding: .25rem .6rem; border-radius: .4rem; background: var(--bs-secondary-bg); }
+    .more-card { display: flex; gap: .9rem; align-items: center; height: 100%; border: 1px solid var(--bs-border-color); border-radius: 1rem; padding: 1rem 1.1rem; background: var(--bs-body-bg); }
+    .more-card > i { flex: none; width: 2.4rem; font-size: 2rem; line-height: 1; color: var(--mv-accent); }
+    .more-card h3 { font-size: 1rem; font-weight: 700; margin: 0 0 .2rem; }
+    .reveal { opacity: 0; transform: translateY(1.5rem); transition: opacity .7s, transform .7s; }
+    .panel.seen .reveal { opacity: 1; transform: none; }
+    .panel.seen .reveal:nth-child(2) { transition-delay: .12s; }
+
+    /* zoom a screenshot from where it is to the middle of the screen, like Medium */
+    .zoom-back { position: fixed; inset: 0; z-index: 1050; background: var(--bs-body-bg); opacity: 0; transition: opacity .3s ease; cursor: zoom-out; }
+    .zoom-back.open { opacity: .96; }
+    .zoom-img { position: fixed; z-index: 1051; border-radius: .6rem; cursor: zoom-out; box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, .3);
+      transition: left .35s cubic-bezier(.2, .8, .2, 1), top .35s cubic-bezier(.2, .8, .2, 1), width .35s cubic-bezier(.2, .8, .2, 1), height .35s cubic-bezier(.2, .8, .2, 1); }
+    img.zoomed-from { visibility: hidden; }
+
+    @media (max-width: 991.98px) {
+      html { scroll-snap-type: none; }
+      .side-nav { display: none; }
+      .hero-shot { width: 100%; }
+      .collage { padding-bottom: 0; } .collage .second { position: static; width: 100%; margin-top: 1rem; }
+      .panel { padding: 5.5rem 0 3rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .reveal { opacity: 1; transform: none; transition: none; } .zoom-img, .zoom-back, .rotator img { transition: none; } }
+  </style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-tux" viewBox="0 0 16 16" fill="currentColor"><path d="M8.996 4.497c.104-.076.1-.168.186-.158s.022.102-.098.207c-.12.104-.308.243-.46.323-.291.152-.631.336-.993.336s-.647-.167-.853-.33c-.102-.082-.186-.162-.248-.221-.11-.086-.096-.207-.052-.204.075.01.087.109.134.153.064.06.144.137.241.214.195.154.454.304.778.304s.702-.19.932-.32c.13-.073.297-.204.433-.304M7.34 3.781c.055-.02.123-.031.174-.003.011.006.024.021.02.034-.012.038-.074.032-.11.05-.032.017-.057.052-.093.054-.034 0-.086-.012-.09-.046-.007-.044.058-.072.1-.089m.581-.003c.05-.028.119-.018.173.003.041.017.106.045.1.09-.004.033-.057.046-.09.045-.036-.002-.062-.037-.093-.053-.036-.019-.098-.013-.11-.051-.004-.013.008-.028.02-.034"/>
+  <path fill-rule="evenodd" d="M8.446.019c2.521.003 2.38 2.66 2.364 4.093-.01.939.509 1.574 1.04 2.244.474.56 1.095 1.38 1.45 2.32.29.765.402 1.613.115 2.465a.8.8 0 0 1 .254.152l.001.002c.207.175.271.447.329.698.058.252.112.488.224.615.344.382.494.667.48.922-.015.254-.203.43-.435.57-.465.28-1.164.491-1.586 1.002-.443.527-.99.83-1.505.871a1.25 1.25 0 0 1-1.256-.716v-.001a1 1 0 0 1-.078-.21c-.67.038-1.252-.165-1.718-.128-.687.038-1.116.204-1.506.206-.151.331-.445.547-.808.63-.5.114-1.126 0-1.743-.324-.577-.306-1.31-.278-1.85-.39-.27-.057-.51-.157-.626-.384-.116-.226-.095-.538.07-.988.051-.16.012-.398-.026-.648a2.5 2.5 0 0 1-.037-.369c0-.133.022-.265.087-.386v-.002c.14-.266.368-.377.577-.451s.397-.125.53-.258c.143-.15.27-.374.443-.56q.036-.037.073-.07c-.081-.538.007-1.105.192-1.662.393-1.18 1.223-2.314 1.811-3.014.502-.713.65-1.287.701-2.016.042-.997-.705-3.974 2.112-4.2q.168-.015.321-.013m2.596 10.866-.03.016c-.223.121-.348.337-.427.656-.08.32-.107.733-.13 1.206v.001c-.023.37-.192.824-.31 1.267s-.176.862-.036 1.128v.002c.226.452.608.636 1.051.601s.947-.304 1.36-.795c.474-.576 1.218-.796 1.638-1.05.21-.126.324-.242.333-.4.009-.157-.097-.403-.425-.767-.17-.192-.217-.462-.274-.71-.056-.247-.122-.468-.26-.585l-.001-.001c-.18-.157-.356-.17-.565-.164q-.069.001-.14.005c-.239.275-.805.612-1.197.508-.359-.09-.562-.508-.587-.918m-7.204.03H3.83c-.189.002-.314.09-.44.225-.149.158-.276.382-.445.56v.002h-.002c-.183.184-.414.239-.61.31-.195.069-.353.143-.46.35v.002c-.085.155-.066.378-.029.624.038.245.096.507.018.746v.002l-.001.002c-.157.427-.155.678-.082.822.074.143.235.22.48.272.493.103 1.26.069 1.906.41.583.305 1.168.404 1.598.305.431-.098.712-.369.75-.867v-.002c.029-.292-.195-.673-.485-1.052-.29-.38-.633-.752-.795-1.09v-.002l-.61-1.11c-.21-.286-.43-.462-.68-.5a1 1 0 0 0-.106-.008M9.584 4.85c-.14.2-.386.37-.695.467-.147.048-.302.17-.495.28a1.3 1.3 0 0 1-.74.19.97.97 0 0 1-.582-.227c-.14-.113-.25-.237-.394-.322a3 3 0 0 1-.192-.126c-.063 1.179-.85 2.658-1.226 3.511a5.4 5.4 0 0 0-.43 1.917c-.68-.906-.184-2.066.081-2.568.297-.55.343-.701.27-.649-.266.436-.685 1.13-.848 1.844-.085.372-.1.749.01 1.097.11.349.345.67.766.931.573.351.963.703 1.193 1.015s.302.584.23.777a.4.4 0 0 1-.212.22.7.7 0 0 1-.307.056l.184.235c.094.124.186.249.266.375 1.179.805 2.567.496 3.568-.218.1-.342.197-.664.212-.903.024-.474.05-.896.136-1.245s.244-.634.53-.791a1 1 0 0 1 .138-.061q.005-.045.013-.087c.082-.546.569-.572 1.18-.303.588.266.81.499.71.814h.13c.122-.398-.133-.69-.822-1.025l-.137-.06a2.35 2.35 0 0 0-.012-1.113c-.188-.79-.704-1.49-1.098-1.838-.072-.003-.065.06.081.203.363.333 1.156 1.532.727 2.644a1.2 1.2 0 0 0-.342-.043c-.164-.907-.543-1.66-.735-2.014-.359-.668-.918-2.036-1.158-2.983M7.72 3.503a1 1 0 0 0-.312.053c-.268.093-.447.286-.559.391-.022.021-.05.04-.119.091s-.172.126-.321.238q-.198.151-.13.38c.046.15.192.325.459.476.166.098.28.23.41.334a1 1 0 0 0 .215.133.9.9 0 0 0 .298.066c.282.017.49-.068.673-.173s.34-.233.518-.29c.365-.115.627-.345.709-.564a.37.37 0 0 0-.01-.309c-.048-.096-.148-.187-.318-.257h-.001c-.354-.151-.507-.162-.705-.29-.321-.207-.587-.28-.807-.279m-.89-1.122h-.025a.4.4 0 0 0-.278.135.76.76 0 0 0-.191.334 1.2 1.2 0 0 0-.051.445v.001c.01.162.041.299.102.436.05.116.109.204.183.274l.089-.065.117-.09-.023-.018a.4.4 0 0 1-.11-.161.7.7 0 0 1-.054-.22v-.01a.7.7 0 0 1 .014-.234.4.4 0 0 1 .08-.179q.056-.069.126-.073h.013a.18.18 0 0 1 .123.05c.045.04.08.09.11.162a.7.7 0 0 1 .054.22v.01a.7.7 0 0 1-.002.17 1.1 1.1 0 0 1 .317-.143 1.3 1.3 0 0 0 .002-.194V3.23a1.2 1.2 0 0 0-.102-.437.8.8 0 0 0-.227-.31.4.4 0 0 0-.268-.102m1.95-.155a.63.63 0 0 0-.394.14.9.9 0 0 0-.287.376 1.2 1.2 0 0 0-.1.51v.015q0 .079.01.152c.114.027.278.074.406.138a1 1 0 0 1-.011-.172.8.8 0 0 1 .058-.278.5.5 0 0 1 .139-.2.26.26 0 0 1 .182-.069.26.26 0 0 1 .178.081c.055.054.094.12.124.21.029.086.042.17.04.27l-.002.012a.8.8 0 0 1-.057.277c-.024.059-.089.106-.122.145.046.016.09.03.146.052a5 5 0 0 1 .248.102 1.2 1.2 0 0 0 .244-.763 1.2 1.2 0 0 0-.11-.495.9.9 0 0 0-.294-.37.64.64 0 0 0-.39-.133z"/></symbol>
+  <symbol id="i-win" viewBox="0 0 16 16" fill="currentColor"><path d="M6.555 1.375 0 2.237v5.45h6.555zM0 13.795l6.555.933V8.313H0zm7.278-5.4.026 6.378L16 16V8.395zM16 0 7.33 1.244v6.414H16z"/></symbol>
+</svg>
+<div id="app" v-cloak>
+  <div class="topbar" :class="{ away: current === 'top' }">
+    <a class="brand" href="#top"><img src="mozvox-256.png" alt="">mozvox</a>
+    <div class="tools">
+      <button class="mode" :class="{ dark }" @click="toggleDark" :aria-label="dark ? 'Switch the page to light' : 'Switch the page to dark'">
+        <i class="bi bi-sun-fill sun"></i><i class="bi bi-moon-stars-fill moon"></i>
+      </button>
+      <a class="btn btn-sm btn-mv" href="#download"><i class="bi bi-download me-1"></i>Download</a>
+    </div>
+  </div>
+
+  <nav class="side-nav" aria-label="Sections">
+    <a v-for="s in sections" :key="s.id" :href="'#' + s.id" :class="{ on: s.id === current }" :aria-label="s.name"><span>{{ s.name }}</span><i></i></a>
+  </nav>
+
+  <!-- Hero -->
+  <header id="top" class="panel deco-rings-top first" data-section>
+    <div class="container-fluid px-lg-5">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-5 col-xl-5 ps-xl-5">
+          <div class="badge-pill mb-4 reveal"><img src="mozvox-256.png" alt="" width="22" height="22">mozvox <span class="dot"></span> for Linux and Windows</div>
+          <h1 class="display mb-3 reveal">A fast, light music player <span class="gradient-text">for your own music files.</span></h1>
+          <p class="lead text-secondary mb-3 reveal hero-lead">Add your music folders and play. No account, no sign in.</p>
+          <div class="d-flex flex-wrap gap-2 mb-4 reveal">
+            <span class="hero-chip" v-for="c in heroChips" :key="c.text"><i class="bi" :class="c.icon"></i>{{ c.text }}</span>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-3 mb-3 reveal">
+            <a class="btn btn-mv btn-lg px-4 py-3 hero-cta" :href="primary.href"><svg v-if="primary.ico" class="ico me-2"><use :href="'#i-' + primary.ico"/></svg><i v-else class="bi bi-download me-2"></i>{{ primary.text }}</a>
+            <a class="link-more" href="#music">See what it does <i class="bi bi-arrow-down"></i></a>
+          </div>
+          <p class="small text-secondary mb-0 reveal">Free and open source · <a :href="repo"><i class="bi bi-github me-1"></i>GitHub</a></p>
+        </div>
+        <div class="col-lg-7 col-xl-7 d-flex justify-content-lg-end">
+          <div class="window hero-shot reveal" @mouseenter="hold = true" @mouseleave="hold = false">
+            <div class="window-bar"><i></i><i></i><i></i><span>{{ heroSlides[slide].caption }}</span><em class="wc" aria-hidden="true"><b class="bi bi-dash-lg"></b><b class="bi bi-square"></b><b class="bi bi-x-lg"></b></em></div>
+            <div class="rotator">
+              <img v-for="(s, i) in heroSlides" :key="s.name" :src="img(s.name)" :alt="s.alt" :class="{ on: i === slide }" width="1240" height="780" @click="zoom($event)">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Features: one screen each -->
+  <section v-for="(f, i) in features" :key="f.id" :id="f.id" class="panel" data-section>
+    <div class="container">
+      <div class="row align-items-center g-5" :class="{ 'flex-lg-row-reverse': i % 2 === 1 }">
+        <div class="col-lg-5">
+          <div class="kicker mb-2 reveal"><i class="bi me-1" :class="f.icon"></i>{{ f.kicker }}</div>
+          <h2 class="title mb-3 reveal">{{ f.title }}</h2>
+          <p class="text-secondary fs-5 reveal">{{ f.text }}</p>
+          <ul class="tick text-secondary mb-0 reveal"><li v-for="p in f.points" :key="p">{{ p }}</li></ul>
+        </div>
+        <div class="col-lg-7">
+          <div class="reveal" @mouseenter="holds[f.id] = true" @mouseleave="holds[f.id] = false">
+            <div class="window">
+              <div class="window-bar"><i></i><i></i><i></i><span>{{ f.shots[idx[f.id]].caption }}</span><em class="wc" aria-hidden="true"><b class="bi bi-dash-lg"></b><b class="bi bi-square"></b><b class="bi bi-x-lg"></b></em></div>
+              <div class="rotator">
+                <img v-for="(sh, j) in f.shots" :key="sh.name" :src="img(sh.name)" :alt="sh.alt" :class="{ on: j === idx[f.id] }" width="1240" height="780" loading="lazy" @click="zoom($event)">
+              </div>
+            </div>
+            <div class="pager" v-if="f.shots.length > 1">
+              <button v-for="(sh, j) in f.shots" :key="sh.name" :class="{ on: j === idx[f.id] }" :aria-label="sh.caption" @click="idx[f.id] = j"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Look and feel -->
+  <section id="look" class="panel" data-section>
+    <div class="container">
+      <div class="row align-items-center g-5 flex-lg-row-reverse">
+        <div class="col-lg-5">
+          <div class="kicker mb-2 reveal"><i class="bi bi-palette me-1"></i>Look and feel</div>
+          <h2 class="title mb-3 reveal">Make it yours</h2>
+          <p class="text-secondary fs-5 reveal">Pick a theme or add your own with a few colors. Notifications, a tray icon and a shortcut for almost everything keep it within reach.</p>
+          <div class="d-flex flex-wrap gap-2 mb-4 reveal">
+            <button v-for="t in themes" :key="t.id" class="theme-pill" :class="{ active: t.id === theme.id }" @click="theme = t">{{ t.name }}</button>
+          </div>
+          <div class="d-flex flex-column gap-2 reveal">
+            <div class="tile mini">
+              <div class="mini-text">
+                <h3><i class="bi bi-bell"></i>Notifications</h3>
+                <p class="text-secondary small">A small card for each new song.</p>
+              </div>
+              <div class="toast-os">
+                <div class="cover">NIGHT<br>DRIVE</div>
+                <div class="flex-grow-1"><div class="app"><span>mozvox</span><span>now</span></div><div class="title">Neon Streets</div><div class="sub">Aurora Vale · Night Drive</div></div>
+              </div>
+            </div>
+            <div class="tile mini">
+              <div class="mini-text">
+                <h3><i class="bi bi-window-dock"></i>Tray icon</h3>
+                <p class="text-secondary small">Control the music from the tray.</p>
+              </div>
+              <div class="tray-menu"><div><b>Neon Streets</b></div><hr><div>Pause</div><div>Next</div><div>Previous</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="reveal collage look-collage">
+            <div class="window">
+              <div class="window-bar"><i></i><i></i><i></i><span>{{ theme.name }}</span><em class="wc" aria-hidden="true"><b class="bi bi-dash-lg"></b><b class="bi bi-square"></b><b class="bi bi-x-lg"></b></em></div>
+              <img :src="theme.src" :alt="theme.name + ' theme'" width="1240" height="780" loading="lazy" @click="zoom($event)">
+            </div>
+            <div class="window second">
+              <div class="window-bar"><i></i><i></i><i></i><span>Keyboard friendly</span><em class="wc" aria-hidden="true"><b class="bi bi-dash-lg"></b><b class="bi bi-square"></b><b class="bi bi-x-lg"></b></em></div>
+              <img :src="img('help')" alt="The help window listing the keyboard shortcuts" width="864" height="630" loading="lazy" @click="zoom($event)">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Formats and more -->
+  <section id="more" class="panel" data-section>
+    <div class="container">
+      <div class="row g-5 align-items-center mb-5">
+        <div class="col-lg-6">
+          <div class="kicker mb-2 reveal"><i class="bi bi-file-earmark-music me-1"></i>Formats and more</div>
+          <h2 class="title mb-3 reveal">Plays the music you already have</h2>
+          <p class="text-secondary fs-5 reveal">These formats work with nothing else to install.</p>
+          <div class="d-flex flex-wrap gap-2 mb-3 reveal"><span class="format-chip" v-for="f in formats" :key="f">{{ f }}</span></div>
+          <p class="text-secondary small mb-1 reveal">Playlists: <b>M3U, PLS, XSPF, WPL, ASX and CUE</b></p>
+          <p class="text-secondary small mb-0 reveal">Lyrics: <b>LRC, Enhanced LRC, SRT, SNC and plain text</b>, or lyrics saved in the song</p>
+        </div>
+        <div class="col-lg-6 reveal">
+          <div class="card border-0 shadow-sm"><div class="card-body p-4">
+            <h3 class="h5"><i class="bi bi-plug me-2" style="color: var(--mv-accent)"></i>Need more formats? Add mozvox-core</h3>
+            <p class="text-secondary small">Put the optional <a :href="core">mozvox-core</a> file next to the program. Then mozvox plays over 300 formats and can save songs as MP3.</p>
+            <div class="d-flex flex-wrap gap-2"><span class="format-chip" v-for="f in extra" :key="f">{{ f }}</span></div>
+          </div></div>
+        </div>
+      </div>
+      <div class="row g-3 reveal">
+        <div class="col-sm-6 col-lg-4" v-for="m in more" :key="m.title">
+          <div class="more-card">
+            <i class="bi" :class="m.icon"></i>
+            <div>
+              <h3>{{ m.title }}</h3>
+              <p class="text-secondary small mb-0">{{ m.text }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Download -->
+  <section id="download" class="panel text-center deco-rings" data-section>
+    <div class="container">
+      <img src="mozvox-256.png" alt="" width="72" height="72" class="mb-3 reveal">
+      <h2 class="title mb-2 reveal">Get mozvox</h2>
+      <p class="text-secondary fs-5 mb-4 reveal">Free. No account. No tracking.</p>
+      <div class="row g-4 justify-content-center reveal">
+        <div class="col-md-5 col-lg-4 col-xl-3" v-for="p in platforms" :key="p.name">
+          <div class="card h-100 border-0 shadow-sm"><div class="card-body p-4 d-flex flex-column">
+            <div><svg class="ico big"><use :href="'#i-' + p.ico"/></svg></div>
+            <h3 class="h5 mt-2">{{ p.name }}</h3>
+            <div class="d-grid gap-2 mt-auto">
+              <a class="btn btn-mv" :href="p.main.href"><i class="bi bi-download me-1"></i>{{ p.main.text }} <small class="ms-1 opacity-75">64-bit</small></a>
+              <a class="btn btn-outline-secondary" :href="p.alt.href">{{ p.alt.text }} <small class="ms-1 opacity-75">64-bit</small></a>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Zoom -->
+  <div v-if="zoomed" class="zoom-back" :class="{ open: zoomed.open }" @click="unzoom"></div>
+  <img v-if="zoomed" class="zoom-img" :src="zoomed.src" :alt="zoomed.alt" :style="zoomed.style" @click="unzoom">
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+<script>
+  // Follow the system theme before the app draws.
+  if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-bs-theme', 'dark');
+</script>
+<script>
+const repo = 'https://github.com/mozvox/mozvox';
+const latest = repo + '/releases/latest/download/';
+const file = {
+  appimage: latest + 'mozvox-linux-amd64.AppImage',
+  targz: latest + 'mozvox-linux-amd64.tar.gz',
+  setup: latest + 'mozvox-windows-amd64-setup.exe',
+  zip: latest + 'mozvox-windows-amd64.zip',
+};
+const shot = (name, caption, alt) => ({ name, caption, alt });
+const px = r => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+
+Vue.createApp({
+  data() {
+    const ua = navigator.userAgent;
+    return {
+      repo, core: 'https://github.com/mozvox/mozvox-core',
+      os: /Windows/i.test(ua) ? 'windows' : /Linux|X11/i.test(ua) && !/Android/i.test(ua) ? 'linux' : 'other',
+      dark: document.documentElement.getAttribute('data-bs-theme') === 'dark',
+      zoomed: null, current: 'top', slide: 0, hold: false, idx: { music: 0, playlist: 0, lyric: 0 }, holds: {},
+      heroChips: [{ icon: 'bi-magic', text: 'Smart playlists' }, { icon: 'bi-chat-quote', text: 'Synced lyrics' }, { icon: 'bi-sliders', text: 'Equalizer' }, { icon: 'bi-palette', text: 'Themes' }],
+      heroSlides: [
+        shot('lyric', 'Lyrics', 'mozvox playing a song with its lyrics beside the library'),
+        shot('home', 'Home', 'The home page with playlists made from the listening history'),
+        shot('playlist', 'Playlist', 'A playlist with cover art'),
+        shot('stat', 'Statistics', 'The statistics page with listening time charts'),
+        shot('equalizer', 'Equalizer', 'The ten-band equalizer'),
+      ],
+      features: [
+        { id: 'music', icon: 'bi-collection', kicker: 'Your music', title: 'Your whole library, sorted for you',
+          text: 'Choose your folders and mozvox keeps the library up to date. Search forgives spelling mistakes, and the home page makes playlists from what you listen to.',
+          points: ['Reads tags and cover pictures', 'Favorites, a queue, and drag to reorder', 'Played today, on repeat, new songs to try', 'Mixes for morning, afternoon, evening and night'],
+          shots: [shot('library', 'Library', 'The library with covers, artists and durations'), shot('home', 'Home', 'The home page with playlists made from the listening history'), shot('search', 'Search', 'A misspelled search still finding the right songs')] },
+        { id: 'playlist', icon: 'bi-music-note-list', kicker: 'Playlists and statistics', title: 'Playlists, and how you listen',
+          text: 'Make playlists from folders or dropped files. A smart playlist follows rules and updates itself. Statistics show how long you listened, when, and what you play or skip most.',
+          points: ['Rules for title, length, plays, skips and dates', 'Save any playlist as M3U', 'A week, a month, a year or all time', 'Everything stays on your computer'],
+          shots: [shot('playlist', 'Late Night Drive', 'A playlist with cover art'), shot('smart-rule', 'Smart playlist', 'The rules editor of a smart playlist'), shot('stat', 'Statistics', 'The statistics page with listening time charts')] },
+        { id: 'lyric', icon: 'bi-chat-quote', kicker: 'Lyrics and sound', title: 'Sing along, with smooth sound',
+          text: 'Lyrics move with the song, line by line or word by word. Songs play without a gap, and a 10-band equalizer shapes the sound.',
+          points: ['Works with LRC, Enhanced LRC, SRT, SNC and text files', 'Scrolls with the song, or stays where you put it', 'Bass and treble; mono for one earbud', 'The same loudness for every song, volume up to 200%'],
+          shots: [shot('lyric', 'Lyrics', 'Synced lyrics beside the library'), shot('equalizer', 'Sound effects', 'The ten-band equalizer set to the Rock preset')] },
+      ],
+      // The theme pictures show a different page each, so they are the same in light and dark.
+      themes: [
+        { id: 'light', name: 'Light', src: 'screenshot/theme-light.webp' },
+        { id: 'dark', name: 'Dark', src: 'screenshot/theme-dark.webp' },
+        { id: 'nord', name: 'Nord', src: 'screenshot/theme-nord.webp' },
+        { id: 'dracula', name: 'Dracula', src: 'screenshot/theme-dracula.webp' },
+        { id: 'latte', name: 'Catppuccin Latte', src: 'screenshot/theme-catppuccin-latte.webp' },
+        { id: 'gruvbox-light', name: 'Gruvbox Light', src: 'screenshot/theme-gruvbox-light.webp' },
+        { id: 'solarized-light', name: 'Solarized Light', src: 'screenshot/theme-solarized-light.webp' },
+        { id: 'tokyo-night', name: 'Tokyo Night', src: 'screenshot/theme-tokyo-night.webp' },
+        { id: 'monokai', name: 'Monokai', src: 'screenshot/theme-monokai.webp' },
+      ],
+      theme: null,
+      formats: ['MP3', 'AAC / M4A', 'ALAC', 'FLAC', 'Ogg Vorbis', 'WAV', 'AIFF', 'CAF', 'MKA / WebM'],
+      extra: ['Opus', 'WavPack', 'APE', 'WMA', 'MOD / XM / IT', 'MIDI', 'MP3 export', '300+ more'],
+      more: [
+        { icon: 'bi-bookmark-check', title: 'Remembers your place', text: 'Your song, position and queue come back next time.' },
+        { icon: 'bi-search-heart', title: 'Forgives typos', text: 'Type “midnigt” and still find Midnight Run.' },
+        { icon: 'bi-lightning-charge', title: 'Fast with big libraries', text: 'Thousands of songs scan, search and sort quickly.' },
+        { icon: 'bi-arrow-counterclockwise', title: 'Undo and redo', text: 'Moved or removed the wrong songs? Press Ctrl+Z.' },
+        { icon: 'bi-hand-index', title: 'Drag and drop', text: 'Drop files or folders to play them or make a playlist.' },
+        { icon: 'bi-shield-check', title: 'Private', text: 'Your music and listening history stay on your computer.' },
+      ],
+    };
+  },
+  created() {
+    this.theme = this.themes[0];
+    // On Windows the title bars of the pictures look like Windows ones.
+    document.documentElement.classList.toggle('win', this.os === 'windows');
+  },
+  computed: {
+    sections() {
+      return [{ id: 'top', name: 'Start' }, ...this.features.map(f => ({ id: f.id, name: f.kicker })),
+        { id: 'look', name: 'Look and feel' }, { id: 'more', name: 'Formats and more' }, { id: 'download', name: 'Download' }];
+    },
+    primary() {
+      if (this.os === 'windows') return { href: '#download', ico: 'win', text: 'Download for Windows' };
+      if (this.os === 'linux') return { href: '#download', ico: 'tux', text: 'Download for Linux' };
+      return { href: '#download', text: 'Download' };
+    },
+    platforms() {
+      return [
+        { name: 'Linux', ico: 'tux', main: { href: file.appimage, text: 'AppImage' }, alt: { href: file.targz, text: 'tar.gz' } },
+        { name: 'Windows', ico: 'win', main: { href: file.setup, text: 'Installer' }, alt: { href: file.zip, text: 'Portable zip' } },
+      ];
+    },
+  },
+  methods: {
+    // The pictures of the dark page are the app in its dark theme.
+    img(name) { return `screenshot/${this.dark ? 'dark/' : ''}${name}.webp`; },
+    toggleDark() {
+      this.dark = !this.dark;
+      document.documentElement.setAttribute('data-bs-theme', this.dark ? 'dark' : 'light');
+    },
+    // The picture grows from its place to the middle of the screen. The page cannot scroll
+    // meanwhile, so the place it goes back to stays where it was.
+    zoom(ev) {
+      const el = ev.target, r = el.getBoundingClientRect();
+      const ratio = el.naturalWidth / el.naturalHeight || r.width / r.height;
+      let w = innerWidth * 0.94, h = w / ratio;
+      if (h > innerHeight * 0.94) { h = innerHeight * 0.94; w = h * ratio; }
+      this.from = el;
+      this.zoomed = { src: el.currentSrc || el.src, alt: el.alt, open: false, style: px(r) };
+      el.classList.add('zoomed-from');
+      document.documentElement.classList.add('lock');
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!this.zoomed) return;
+        this.zoomed.open = true;
+        this.zoomed.style = px({ left: (innerWidth - w) / 2, top: (innerHeight - h) / 2, width: w, height: h });
+      }));
+    },
+    unzoom() {
+      if (!this.zoomed || !this.zoomed.open) return;
+      const el = this.from;
+      this.zoomed.open = false;
+      this.zoomed.style = px(el.getBoundingClientRect());
+      setTimeout(() => {
+        el.classList.remove('zoomed-from');
+        document.documentElement.classList.remove('lock');
+        this.zoomed = null;
+      }, 360);
+    },
+  },
+  mounted() {
+    // The section in view lights its dot and plays its entrance.
+    const io = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (e.isIntersecting) { this.current = e.target.id; e.target.classList.add('seen'); }
+      }
+    }, { threshold: 0.55 });
+    document.querySelectorAll('[data-section]').forEach(s => io.observe(s));
+    // Trying to scroll, resize or press a key closes the big picture.
+    const close = () => this.unzoom();
+    addEventListener('wheel', close, { passive: true });
+    addEventListener('touchmove', close, { passive: true });
+    addEventListener('resize', close);
+    addEventListener('keydown', e => {
+      if (['Escape', ' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key)) this.unzoom();
+    });
+    // The first screen shows the pictures one after another.
+    setInterval(() => {
+      if (this.zoomed) return;
+      if (!this.hold) this.slide = (this.slide + 1) % this.heroSlides.length;
+      for (const f of this.features) {
+        if (f.shots.length > 1 && !this.holds[f.id]) this.idx[f.id] = (this.idx[f.id] + 1) % f.shots.length;
+      }
+    }, 4500);
+  },
+}).mount('#app');
+</script>
+</body>
+</html>
