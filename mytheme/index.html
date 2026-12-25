@@ -25,25 +25,27 @@
     .brand { display: flex; align-items: center; gap: .55rem; font-weight: 800; letter-spacing: -.02em; color: var(--bs-body-color); text-decoration: none; font-size: 1.1rem; }
     .brand img { width: 28px; height: 28px; }
     .kicker { text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; font-weight: 700; color: var(--mv-accent); }
-    .mode { position: relative; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 70%, transparent);
-      color: var(--bs-body-color); display: grid; place-items: center; overflow: hidden; cursor: pointer; transition: border-color .2s, transform .2s; }
-    .mode:hover { border-color: var(--mv-accent); transform: scale(1.06); }
-    .mode i { position: absolute; font-size: 1.05rem; line-height: 1; transition: transform .5s cubic-bezier(.3, .9, .3, 1), opacity .3s; }
-    .mode .moon { opacity: 0; transform: rotate(-90deg) scale(.4); }
-    .mode.dark .sun { opacity: 0; transform: rotate(90deg) scale(.4); } .mode.dark .moon { opacity: 1; transform: none; }
 
     /* the tool: the controls on the left, the preview on the right */
-    .bar { height: 3.5rem; display: flex; align-items: center; gap: .75rem; padding: 0 1rem; border-bottom: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 85%, transparent); backdrop-filter: blur(8px); }
-    .tool { display: grid; grid-template-columns: 25rem minmax(0, 1fr); height: calc(100dvh - 3.5rem); min-height: 38rem; }
-    .controls { overflow-y: auto; padding: 1rem 1.1rem 2rem; border-right: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 80%, transparent); }
-    .stage { display: flex; flex-direction: column; min-width: 0; padding: 1rem 1.25rem 1.25rem; gap: .75rem; }
+    .tool { display: grid; grid-template-columns: 25rem minmax(0, 1fr); height: 100dvh; min-height: 40rem; }
+    .side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 80%, transparent); }
+    .side-head { height: 3.5rem; flex: none; display: flex; align-items: center; padding: 0 1.1rem; border-bottom: 1px solid var(--bs-border-color); }
+    .controls { flex: 1; overflow-y: auto; padding: 1rem 1.1rem 2rem; }
+    .right { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .bar { height: 3.5rem; flex: none; display: flex; align-items: center; gap: .75rem; padding: 0 1.25rem; border-bottom: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 85%, transparent); backdrop-filter: blur(8px); }
+    .stage { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 1rem 1.25rem 1.25rem; gap: .75rem; }
     .group-title { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--bs-secondary-color); margin: 1.2rem 0 .4rem; }
-    .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
-    .preset { border: 1px solid var(--bs-border-color); background: var(--bs-body-bg); border-radius: .6rem; padding: .35rem; text-align: left; font-size: .72rem; font-weight: 600; color: var(--bs-body-color); cursor: pointer; line-height: 1.2; }
+    .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .6rem; }
+    .preset { border: 1px solid var(--bs-border-color); background: var(--bs-body-bg); border-radius: .7rem; padding: .45rem; text-align: left; font-size: .8rem; font-weight: 600; color: var(--bs-body-color); cursor: pointer; line-height: 1.2; }
     .preset:hover { border-color: var(--mv-accent); }
     .preset.on { border-color: var(--mv-accent); box-shadow: 0 0 0 1px var(--mv-accent); }
-    .preset .sw { display: flex; height: .9rem; border-radius: .3rem; overflow: hidden; margin-bottom: .3rem; border: 1px solid rgba(128, 128, 128, .25); }
-    .preset .sw i { flex: 1; }
+    .preset .mini { position: relative; height: 3.6rem; border-radius: .45rem; overflow: hidden; margin-bottom: .45rem; border: 1px solid rgba(128, 128, 128, .3); }
+    .preset .mini i { position: absolute; display: block; }
+    .preset .m-side { left: 0; top: 0; bottom: 0; width: 28%; }
+    .preset .m-line { left: 38%; top: 22%; width: 42%; height: .28rem; border-radius: .2rem; opacity: .85; } .preset .m-line.s { top: 40%; width: 28%; opacity: .5; }
+    .preset .m-acc { left: 38%; bottom: 16%; width: 22%; height: .55rem; border-radius: .3rem; }
+    .modal-bk { position: fixed; inset: 0; z-index: 200; background: rgba(10, 12, 24, .55); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 1rem; }
+    .modal-box { width: min(46rem, 100%); max-height: 90dvh; overflow-y: auto; background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 1rem; padding: 1.25rem 1.4rem 1.4rem; box-shadow: 0 2rem 4rem rgba(0, 0, 0, .4); }
     .crow { display: grid; grid-template-columns: 2rem 1fr auto; gap: .6rem; align-items: center; padding: .3rem .35rem; border-radius: .6rem; border: 1px solid transparent; }
     .crow:hover, .crow.focus { background: var(--bs-tertiary-bg); }
     .crow.focus { border-color: var(--mv-accent); }
@@ -137,8 +139,9 @@
 
     @media (max-width: 991.98px) {
       .tool { grid-template-columns: 1fr; height: auto; }
-      .controls { border-right: 0; border-top: 1px solid var(--bs-border-color); order: 2; overflow: visible; }
-      .stage { order: 1; }
+      .side { border-right: 0; border-top: 1px solid var(--bs-border-color); order: 2; }
+      .controls { overflow: visible; }
+      .right { order: 1; }
       .pv { min-height: 26rem; }
       .pv-lyr { display: none; }
       .pv-side { width: 9rem !important; }
@@ -150,36 +153,17 @@
   <component is="style">{{ hlCss }}</component>
   <div v-if="dragging" class="drop">Drop a theme file to import it</div>
 
-  <div class="bar">
-    <a class="brand" href="../"><img src="../mozvox-256.png" alt="">mozvox</a>
-    <span class="text-secondary d-none d-md-inline">/</span>
-    <strong class="d-none d-md-inline">Theme designer</strong>
-    <div class="ms-auto d-flex align-items-center gap-2">
-      <a class="btn btn-sm btn-outline-secondary" href="#guide"><i class="bi bi-question-circle me-1"></i><span class="d-none d-sm-inline">How to use</span></a>
-      <input ref="file" type="file" accept=".json,application/json" hidden @change="onFile">
-      <button class="btn btn-sm btn-outline-secondary" @click="$refs.file.click()"><i class="bi bi-upload me-1"></i><span class="d-none d-sm-inline">Import</span></button>
-      <button class="btn btn-sm btn-mv" @click="exportFile"><i class="bi bi-download me-1"></i>Export</button>
-      <button class="mode" :class="{ dark }" @click="toggleDark" :aria-label="dark ? 'Switch the page to light' : 'Switch the page to dark'"><i class="bi bi-sun-fill sun"></i><i class="bi bi-moon-stars-fill moon"></i></button>
-    </div>
-  </div>
-
   <div class="tool">
-    <!-- controls -->
-    <div class="controls">
+    <!-- the sidebar: the whole height of the screen -->
+    <div class="side">
+      <div class="side-head"><a class="brand" href="../"><img src="../mozvox-256.png" alt="">mozvox</a></div>
+      <div class="controls">
       <div class="alert alert-warning alert-dismissible py-2 small" v-if="problems.length">
         <div v-for="p in problems" :key="p">{{ p }}</div>
         <button type="button" class="btn-close" @click="problems = []" aria-label="Close"></button>
       </div>
 
-      <div class="group-title mt-0">Start from a preset</div>
-      <div class="preset-grid">
-        <button v-for="p in presets" :key="p.id" class="preset" :class="{ on: preset === p.id }" @click="loadPreset(p)">
-          <div class="sw"><i :style="{ background: p.sw[0] }"></i><i :style="{ background: p.sw[1] }"></i><i :style="{ background: p.sw[2] }"></i><i :style="{ background: p.sw[3] }"></i></div>
-          {{ p.name }}
-        </button>
-      </div>
-
-      <div class="group-title">Theme</div>
+      <div class="group-title mt-0">Theme</div>
       <div class="mb-2">
         <label class="form-label small mb-1">Name <span class="text-secondary">(shown in mozvox Settings)</span></label>
         <input class="form-control form-control-sm" v-model="t.name" maxlength="40" placeholder="My theme">
@@ -230,9 +214,21 @@
         <button class="btn btn-mv" @click="exportFile"><i class="bi bi-download me-1"></i>Export the theme file</button>
         <button class="btn btn-outline-secondary btn-sm" @click="copyJson"><i class="bi me-1" :class="copied ? 'bi-check2' : 'bi-clipboard'"></i>{{ copied ? 'Copied' : 'Copy the JSON' }}</button>
       </div>
+      </div>
     </div>
 
-    <!-- preview -->
+    <!-- the bar and the preview -->
+    <div class="right">
+    <div class="bar">
+      <strong>Theme designer</strong>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="#guide"><i class="bi bi-question-circle me-1"></i><span class="d-none d-sm-inline">How to use</span></a>
+        <button class="btn btn-sm btn-outline-secondary" @click="showPresets = true"><i class="bi bi-palette me-1"></i><span class="d-none d-sm-inline">Presets</span></button>
+        <input ref="file" type="file" accept=".json,application/json" hidden @change="onFile">
+        <button class="btn btn-sm btn-outline-secondary" @click="$refs.file.click()"><i class="bi bi-upload me-1"></i><span class="d-none d-sm-inline">Import</span></button>
+        <button class="btn btn-sm btn-mv" @click="exportFile"><i class="bi bi-download me-1"></i>Export</button>
+      </div>
+    </div>
     <div class="stage">
       <div class="d-flex flex-wrap align-items-center gap-2 justify-content-between">
         <div class="tabs">
@@ -321,6 +317,28 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <!-- the presets -->
+  <div v-if="showPresets" class="modal-bk" @click.self="showPresets = false">
+    <div class="modal-box" role="dialog" aria-label="Choose a preset">
+      <div class="d-flex align-items-center mb-3">
+        <h5 class="mb-0">Choose a preset</h5>
+        <button class="btn-close ms-auto" @click="showPresets = false" aria-label="Close"></button>
+      </div>
+      <p class="text-secondary small">Your changes are replaced by the preset. Export first if you want to keep them.</p>
+      <div class="preset-grid">
+        <button v-for="p in presets" :key="p.id" class="preset" :class="{ on: preset === p.id }" @click="loadPreset(p); showPresets = false">
+          <div class="mini" :style="{ background: p.sw[0] }">
+            <i class="m-side" :style="{ background: p.sw[1] }"></i>
+            <i class="m-line" :style="{ background: p.sw[3] }"></i><i class="m-line s" :style="{ background: p.sw[3] }"></i>
+            <i class="m-acc" :style="{ background: p.sw[2] }"></i>
+          </div>
+          {{ p.name }}
+        </button>
       </div>
     </div>
   </div>
@@ -698,7 +716,7 @@ Vue.createApp({
       view: 'library', views: [
         { id: 'library', name: 'Library', icon: 'bi-music-note-beamed' }, { id: 'lyrics', name: 'Lyrics', icon: 'bi-chat-quote' },
         { id: 'stats', name: 'Statistics', icon: 'bi-bar-chart' }, { id: 'dialog', name: 'Dialog', icon: 'bi-window' }, { id: 'json', name: 'File', icon: 'bi-braces' } ],
-      focusKey: '', hoverKey: '', badKey: '', problems: [], copied: false, dragging: false,
+      focusKey: '', hoverKey: '', badKey: '', problems: [], copied: false, dragging: false, showPresets: false,
       rows: [['Neon Streets', 'Aurora Vale', '3:08', 'linear-gradient(135deg,#1b1464,#d4145a)'], ['Midnight Run', 'Aurora Vale', '3:31', 'linear-gradient(135deg,#1b1464,#d4145a)'],
         ['Afterglow', 'Aurora Vale', '3:54', 'linear-gradient(135deg,#1b1464,#d4145a)'], ['Low Tide', 'The Quiet Harbor', '3:07', 'linear-gradient(135deg,#0f6b5c,#f2c14e)'],
         ['Lantern', 'The Quiet Harbor', '3:30', 'linear-gradient(135deg,#0f6b5c,#f2c14e)'], ['Pollen', 'Echo Garden', '3:06', 'linear-gradient(135deg,#3a0ca3,#4cc9f0)'],
@@ -753,7 +771,6 @@ Vue.createApp({
     t: { deep: true, handler() { try { localStorage.setItem('mozvox-theme', JSON.stringify({ t: this.t, preset: this.preset })); } catch (e) { /* storage is off */ } } },
   },
   methods: {
-    toggleDark() { this.dark = !this.dark; document.documentElement.setAttribute('data-bs-theme', this.dark ? 'dark' : 'light'); },
     loadPreset(p) { this.preset = p.id; this.t = fromFile(p.file); },
     setColor(k, v) {
       const h = hex6(v); if (!h) return;
@@ -797,6 +814,7 @@ Vue.createApp({
     onFile(ev) { const f = ev.target.files[0]; ev.target.value = ''; if (f) f.text().then(x => this.readText(x, f.name)); },
     onDrop(ev) { this.dragging = false; const f = ev.dataTransfer.files[0]; if (f) f.text().then(x => this.readText(x, f.name)); },
   },
+  mounted() { addEventListener('keydown', e => { if (e.key === 'Escape') this.showPresets = false; }); },
 }).mount('#app');
 </script>
 </body>
