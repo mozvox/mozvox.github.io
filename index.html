@@ -177,6 +177,7 @@
       <button class="mode" :class="{ dark }" @click="toggleDark" :aria-label="dark ? 'Switch the page to light' : 'Switch the page to dark'">
         <i class="bi bi-sun-fill sun"></i><i class="bi bi-moon-stars-fill moon"></i>
       </button>
+      <a class="btn btn-sm btn-outline-secondary d-none d-sm-inline-flex" href="mytheme/"><i class="bi bi-palette me-1"></i>Theme designer</a>
       <a class="btn btn-sm btn-mv" href="#download"><i class="bi bi-download me-1"></i>Download</a>
     </div>
   </div>
@@ -249,6 +250,7 @@
           <div class="kicker mb-2 reveal"><i class="bi bi-palette me-1"></i>Look and feel</div>
           <h2 class="title mb-3 reveal">Make it yours</h2>
           <p class="text-secondary fs-5 reveal">Pick a theme or add your own with a few colors. Notifications, a tray icon and a shortcut for almost everything keep it within reach.</p>
+          <a class="btn btn-mv mb-3 reveal" href="mytheme/"><i class="bi bi-palette me-2"></i>Design your own theme <i class="bi bi-arrow-right ms-1"></i></a>
           <div class="d-flex flex-wrap gap-2 mb-4 reveal">
             <button v-for="t in themes" :key="t.id" class="theme-pill" :class="{ active: t.id === theme.id }" @click="theme = t">{{ t.name }}</button>
           </div>

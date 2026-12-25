@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Theme designer — mozvox</title>
+  <meta name="description" content="Design your own mozvox theme with a live preview. Start from a preset, change the colors, then export the theme file.">
+  <meta property="og:title" content="mozvox theme designer">
+  <meta property="og:description" content="Design your own mozvox theme with a live preview.">
+  <meta property="og:image" content="https://mozvox.github.io/screenshot/theme-nord.webp">
+  <link rel="icon" type="image/png" href="../mozvox-256.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    :root { --mv-accent: #3f51b5; --mv-pink: #e91e63; }
+    [data-bs-theme=dark] { --mv-accent: #8c9eff; --mv-pink: #ff6b9d; }
+    html { scroll-behavior: smooth; }
+    body { overflow-x: hidden; }
+    [v-cloak] { display: none; }
+    body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background: radial-gradient(48rem 34rem at 100% 0%, color-mix(in srgb, var(--mv-accent) 14%, transparent), transparent), radial-gradient(44rem 30rem at 0% 100%, color-mix(in srgb, var(--mv-pink) 10%, transparent), transparent); }
+    .btn-mv { --bs-btn-bg: var(--mv-accent); --bs-btn-border-color: var(--mv-accent); --bs-btn-hover-bg: color-mix(in srgb, var(--mv-accent) 85%, black);
+      --bs-btn-hover-border-color: var(--mv-accent); --bs-btn-color: #fff; --bs-btn-hover-color: #fff; --bs-btn-active-bg: var(--mv-accent); --bs-btn-active-color: #fff; }
+    [data-bs-theme=dark] .btn-mv { --bs-btn-color: #10131f; --bs-btn-hover-color: #10131f; --bs-btn-active-color: #10131f; }
+    .brand { display: flex; align-items: center; gap: .55rem; font-weight: 800; letter-spacing: -.02em; color: var(--bs-body-color); text-decoration: none; font-size: 1.1rem; }
+    .brand img { width: 28px; height: 28px; }
+    .kicker { text-transform: uppercase; letter-spacing: .14em; font-size: .72rem; font-weight: 700; color: var(--mv-accent); }
+    .mode { position: relative; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 70%, transparent);
+      color: var(--bs-body-color); display: grid; place-items: center; overflow: hidden; cursor: pointer; transition: border-color .2s, transform .2s; }
+    .mode:hover { border-color: var(--mv-accent); transform: scale(1.06); }
+    .mode i { position: absolute; font-size: 1.05rem; line-height: 1; transition: transform .5s cubic-bezier(.3, .9, .3, 1), opacity .3s; }
+    .mode .moon { opacity: 0; transform: rotate(-90deg) scale(.4); }
+    .mode.dark .sun { opacity: 0; transform: rotate(90deg) scale(.4); } .mode.dark .moon { opacity: 1; transform: none; }
+
+    /* the tool: the controls on the left, the preview on the right */
+    .bar { height: 3.5rem; display: flex; align-items: center; gap: .75rem; padding: 0 1rem; border-bottom: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 85%, transparent); backdrop-filter: blur(8px); }
+    .tool { display: grid; grid-template-columns: 25rem minmax(0, 1fr); height: calc(100dvh - 3.5rem); min-height: 38rem; }
+    .controls { overflow-y: auto; padding: 1rem 1.1rem 2rem; border-right: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 80%, transparent); }
+    .stage { display: flex; flex-direction: column; min-width: 0; padding: 1rem 1.25rem 1.25rem; gap: .75rem; }
+    .group-title { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--bs-secondary-color); margin: 1.2rem 0 .4rem; }
+    .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+    .preset { border: 1px solid var(--bs-border-color); background: var(--bs-body-bg); border-radius: .6rem; padding: .35rem; text-align: left; font-size: .72rem; font-weight: 600; color: var(--bs-body-color); cursor: pointer; line-height: 1.2; }
+    .preset:hover { border-color: var(--mv-accent); }
+    .preset.on { border-color: var(--mv-accent); box-shadow: 0 0 0 1px var(--mv-accent); }
+    .preset .sw { display: flex; height: .9rem; border-radius: .3rem; overflow: hidden; margin-bottom: .3rem; border: 1px solid rgba(128, 128, 128, .25); }
+    .preset .sw i { flex: 1; }
+    .crow { display: grid; grid-template-columns: 2rem 1fr auto; gap: .6rem; align-items: center; padding: .3rem .35rem; border-radius: .6rem; border: 1px solid transparent; }
+    .crow:hover, .crow.focus { background: var(--bs-tertiary-bg); }
+    .crow.focus { border-color: var(--mv-accent); }
+    .crow input[type=color] { width: 2rem; height: 2rem; padding: 0; border: 1px solid var(--bs-border-color); border-radius: .5rem; background: none; cursor: pointer; }
+    .crow input[type=color]::-webkit-color-swatch-wrapper { padding: 2px; } .crow input[type=color]::-webkit-color-swatch { border: 0; border-radius: .35rem; }
+    .crow .lab { font-size: .85rem; font-weight: 600; line-height: 1.15; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+    .crow .help { font-size: .7rem; color: var(--bs-secondary-color); line-height: 1.2; }
+    .hex { width: 5.4rem; font-family: var(--bs-font-monospace); font-size: .78rem; padding: .2rem .4rem; }
+    .hex.bad { border-color: var(--bs-danger); }
+    .cr { font-size: .66rem; font-weight: 700; border-radius: .3rem; padding: 0 .3rem; white-space: nowrap; }
+    .cr.ok { background: color-mix(in srgb, #198754 18%, transparent); color: #198754; } .cr.low { background: color-mix(in srgb, #fd7e14 20%, transparent); color: #d9600a; }
+    [data-bs-theme=dark] .cr.ok { color: #5fd49a; } [data-bs-theme=dark] .cr.low { color: #ffa65c; }
+    .auto-btn { font-size: .68rem; padding: .05rem .4rem; border-radius: .4rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .tabs button { border: 1px solid var(--bs-border-color); background: var(--bs-body-bg); color: var(--bs-body-color); border-radius: 2rem; padding: .25rem .8rem; font-size: .82rem; font-weight: 600; }
+    .tabs button.on { background: var(--mv-accent); border-color: var(--mv-accent); color: #fff; }
+    [data-bs-theme=dark] .tabs button.on { color: #10131f; }
+    .hint { font-size: .78rem; color: var(--bs-secondary-color); }
+    .json { flex: 1; min-height: 20rem; font-family: var(--bs-font-monospace); font-size: .8rem; }
+
+    /* the app, drawn with the colors of the theme */
+    .pv { --fs: 14px; flex: 1; min-height: 30rem; display: flex; flex-direction: column; font-size: var(--fs); line-height: 1.3; color: var(--c-text); background: var(--c-background);
+      border: 1px solid var(--c-border); border-radius: .8rem; overflow: hidden; box-shadow: 0 1.5rem 3rem -1rem rgba(0, 0, 0, .35); user-select: none; cursor: default; position: relative; }
+    .pv [data-c] { cursor: pointer; }
+    .pv-body { flex: 1; display: flex; min-height: 0; }
+    .pv-side { flex: none; background: var(--c-sidebar); border-right: 1px solid var(--c-border); display: flex; flex-direction: column; overflow: hidden; padding-bottom: .5rem; }
+    .pv-brand { height: 2.9em; display: flex; align-items: center; gap: .6em; padding: 0 1em; font-weight: 700; font-size: 1.1em; border-bottom: 1px solid var(--c-border); }
+    .pv-nav { padding: .5em .5em 0; display: flex; flex-direction: column; gap: .1em; }
+    .pv-item { display: flex; align-items: center; gap: .75em; padding: .45em .65em; border-radius: .4em; white-space: nowrap; overflow: hidden; }
+    .pv-item small { color: var(--c-muted); margin-left: .2em; }
+    .pv-item.active { background: var(--c-selection); color: var(--c-accent); font-weight: 600; }
+    .pv-item.hov { background: var(--c-hover); }
+    .pv-cap { font-size: .72em; font-weight: 600; letter-spacing: .05em; color: var(--c-muted); padding: 1em 1.2em .3em; }
+    .pv-th { width: 1.6em; height: 1.6em; border-radius: .35em; flex: none; }
+    .pv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .pv-top { height: 2.9em; display: flex; align-items: center; gap: .8em; padding: 0 1em; background: var(--c-sidebar); border-bottom: 1px solid var(--c-border); }
+    .pv-search { flex: 1; max-width: 26em; margin: 0 auto; background: var(--c-background); border: 1px solid var(--c-border); border-radius: .5em; padding: .3em .8em; color: var(--c-muted); font-size: .9em; }
+    .pv-cols { flex: 1; display: flex; min-height: 0; }
+    .pv-list { flex: 1; min-width: 0; overflow: hidden; }
+    .pv-row { display: flex; align-items: center; gap: .8em; padding: .35em 1em; }
+    .pv-row .n { width: 1.4em; text-align: right; color: var(--c-muted); font-size: .85em; }
+    .pv-row .cv { width: 2.3em; height: 2.3em; border-radius: .35em; flex: none; }
+    .pv-row .t { flex: 1; min-width: 0; } .pv-row .t b { font-weight: 400; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pv-row .t span { color: var(--c-muted); font-size: .82em; }
+    .pv-row .f, .pv-row .d { color: var(--c-muted); font-size: .85em; }
+    .pv-row .d { width: 3em; text-align: right; }
+    .pv-row.play { background: var(--c-selection); } .pv-row.play .t b { color: var(--c-accent); font-weight: 700; }
+    .pv-row.hov { background: var(--c-hover); }
+    .pv-row .heart { color: var(--c-accent); }
+    .pv-lyr { width: 38%; border-left: 1px solid var(--c-border); display: flex; flex-direction: column; }
+    .pv-lyr header { display: flex; justify-content: space-between; padding: .7em 1em; border-bottom: 1px solid var(--c-border); font-weight: 600; font-size: .9em; }
+    .pv-lyr .lines { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; gap: .65em; font-weight: 600; padding: 1em; }
+    .pv-player { flex: none; height: 4.6em; display: flex; align-items: center; gap: 1.2em; padding: 0 1em; background: var(--c-surface); border-top: 1px solid var(--c-border); }
+    .pv-player .now { width: 22%; display: flex; align-items: center; gap: .7em; min-width: 0; } .pv-player .now .cv { width: 2.8em; height: 2.8em; border-radius: .4em; flex: none; }
+    .pv-player .now b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pv-player .now span { color: var(--c-muted); font-size: .82em; }
+    .pv-player .mid { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .35em; min-width: 0; }
+    .pv-ctl { display: flex; align-items: center; gap: 1.3em; font-size: 1.05em; }
+    .pv-play { width: 2.4em; height: 2.4em; border-radius: 50%; background: var(--c-text); color: var(--c-background); display: grid; place-items: center; }
+    .pv-bar { width: 100%; max-width: 30em; display: flex; align-items: center; gap: .6em; font-size: .75em; color: var(--c-muted); }
+    .pv-track { flex: 1; height: .3em; border-radius: .2em; background: var(--c-border); position: relative; }
+    .pv-track i { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; border-radius: .2em; background: var(--c-accent); }
+    .pv-track i::after { content: ""; position: absolute; right: -.45em; top: 50%; width: .9em; height: .9em; margin-top: -.45em; border-radius: 50%; background: var(--c-accent); }
+    .pv-player .vol { width: 14%; display: flex; align-items: center; gap: .6em; color: var(--c-text); } .pv-player .vol .pv-track { flex: 1; }
+    .pv-player .vol .pv-track i { width: 70%; }
+    .pv-stat { padding: 1em 1.2em; overflow: hidden; flex: 1; }
+    .pv-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7em; margin-bottom: .8em; }
+    .pv-tile { background: var(--c-surface); border-radius: .6em; padding: .7em .9em; } .pv-tile b { font-size: 1.35em; display: block; } .pv-tile span { color: var(--c-muted); font-size: .8em; }
+    .pv-chart { background: var(--c-surface); border-radius: .6em; padding: .8em .9em; margin-bottom: .8em; } .pv-chart h6 { font-size: .9em; font-weight: 700; margin: 0 0 .6em; }
+    .pv-bars { display: flex; align-items: flex-end; gap: .35em; height: 6.5em; } .pv-bars i { flex: 1; background: var(--c-chart); border-radius: .2em .2em 0 0; }
+    .pv-veil { position: absolute; inset: 0; background: var(--c-scrim); display: grid; place-items: center; }
+    .pv-dlg { width: min(30em, 86%); background: var(--c-background); border: 1px solid var(--c-border); border-radius: .8em; padding: 1.1em 1.2em; box-shadow: 0 1.2em 3em rgba(0, 0, 0, .35); }
+    .pv-dlg h5 { font-size: 1.15em; font-weight: 700; margin: 0 0 .7em; }
+    .pv-dtabs { display: flex; gap: 1em; border-bottom: 1px solid var(--c-border); margin-bottom: .9em; font-size: .9em; color: var(--c-muted); } .pv-dtabs span { padding: .3em 0; } .pv-dtabs .on { color: var(--c-accent); border-bottom: 2px solid var(--c-accent); }
+    .pv-field { display: flex; align-items: center; justify-content: space-between; gap: 1em; margin-bottom: .75em; font-size: .9em; }
+    .pv-select { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: .5em; padding: .3em .8em; min-width: 10em; display: flex; justify-content: space-between; }
+    .pv-toggle { width: 2.4em; height: 1.3em; border-radius: 1em; background: var(--c-accent); position: relative; } .pv-toggle::after { content: ""; position: absolute; right: .17em; top: .17em; width: .96em; height: .96em; border-radius: 50%; background: var(--c-accent-text); }
+    .pv-btns { display: flex; gap: .6em; justify-content: space-between; align-items: center; margin-top: 1em; }
+    .pv-btn { border-radius: .5em; padding: .4em 1em; border: 1px solid var(--c-border); background: var(--c-surface); font-weight: 600; font-size: .9em; }
+    .pv-btn.pri { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-accent-text); }
+    .pv-btn.dng { color: var(--c-danger); }
+    .toast-note { position: absolute; left: 50%; transform: translateX(-50%); bottom: 5.8em; background: var(--c-text); color: var(--c-background); border-radius: 2em; padding: .35em 1em; font-size: .85em; }
+
+    .guide { padding: 4rem 0 5rem; }
+    .guide h2 { font-weight: 800; letter-spacing: -.02em; }
+    .step { display: flex; gap: 1rem; margin-bottom: 1.4rem; }
+    .step .no { flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--mv-accent); color: #fff; display: grid; place-items: center; font-weight: 800; }
+    [data-bs-theme=dark] .step .no { color: #10131f; }
+    code.path { background: var(--bs-secondary-bg); padding: .15rem .45rem; border-radius: .4rem; font-size: .85em; word-break: break-all; }
+    .keytable td { font-size: .88rem; vertical-align: top; } .keytable code { color: var(--mv-pink); }
+    .drop { position: fixed; inset: 0; z-index: 100; background: color-mix(in srgb, var(--mv-accent) 20%, transparent); border: 4px dashed var(--mv-accent); display: grid; place-items: center; font-size: 1.6rem; font-weight: 800; pointer-events: none; }
+
+    @media (max-width: 991.98px) {
+      .tool { grid-template-columns: 1fr; height: auto; }
+      .controls { border-right: 0; border-top: 1px solid var(--bs-border-color); order: 2; overflow: visible; }
+      .stage { order: 1; }
+      .pv { min-height: 26rem; }
+      .pv-lyr { display: none; }
+      .pv-side { width: 9rem !important; }
+    }
+  </style>
+</head>
+<body>
+<div id="app" v-cloak @dragover.prevent="dragging = true" @dragleave.self="dragging = false" @drop.prevent="onDrop">
+  <component is="style">{{ hlCss }}</component>
+  <div v-if="dragging" class="drop">Drop a theme file to import it</div>
+
+  <div class="bar">
+    <a class="brand" href="../"><img src="../mozvox-256.png" alt="">mozvox</a>
+    <span class="text-secondary d-none d-md-inline">/</span>
+    <strong class="d-none d-md-inline">Theme designer</strong>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <a class="btn btn-sm btn-outline-secondary" href="#guide"><i class="bi bi-question-circle me-1"></i><span class="d-none d-sm-inline">How to use</span></a>
+      <input ref="file" type="file" accept=".json,application/json" hidden @change="onFile">
+      <button class="btn btn-sm btn-outline-secondary" @click="$refs.file.click()"><i class="bi bi-upload me-1"></i><span class="d-none d-sm-inline">Import</span></button>
+      <button class="btn btn-sm btn-mv" @click="exportFile"><i class="bi bi-download me-1"></i>Export</button>
+      <button class="mode" :class="{ dark }" @click="toggleDark" :aria-label="dark ? 'Switch the page to light' : 'Switch the page to dark'"><i class="bi bi-sun-fill sun"></i><i class="bi bi-moon-stars-fill moon"></i></button>
+    </div>
+  </div>
+
+  <div class="tool">
+    <!-- controls -->
+    <div class="controls">
+      <div class="alert alert-warning alert-dismissible py-2 small" v-if="problems.length">
+        <div v-for="p in problems" :key="p">{{ p }}</div>
+        <button type="button" class="btn-close" @click="problems = []" aria-label="Close"></button>
+      </div>
+
+      <div class="group-title mt-0">Start from a preset</div>
+      <div class="preset-grid">
+        <button v-for="p in presets" :key="p.id" class="preset" :class="{ on: preset === p.id }" @click="loadPreset(p)">
+          <div class="sw"><i :style="{ background: p.sw[0] }"></i><i :style="{ background: p.sw[1] }"></i><i :style="{ background: p.sw[2] }"></i><i :style="{ background: p.sw[3] }"></i></div>
+          {{ p.name }}
+        </button>
+      </div>
+
+      <div class="group-title">Theme</div>
+      <div class="mb-2">
+        <label class="form-label small mb-1">Name <span class="text-secondary">(shown in mozvox Settings)</span></label>
+        <input class="form-control form-control-sm" v-model="t.name" maxlength="40" placeholder="My theme">
+      </div>
+      <div class="mb-2">
+        <label class="form-label small mb-1">Base <span class="text-secondary">(fills the colors you leave out)</span></label>
+        <div class="btn-group btn-group-sm w-100">
+          <button class="btn" :class="t.base === 'light' ? 'btn-mv' : 'btn-outline-secondary'" @click="t.base = 'light'">Light</button>
+          <button class="btn" :class="t.base === 'dark' ? 'btn-mv' : 'btn-outline-secondary'" @click="t.base = 'dark'">Dark</button>
+        </div>
+      </div>
+      <div class="row g-2">
+        <div class="col-6">
+          <label class="form-label small mb-1 d-flex justify-content-between">Sidebar width <span class="text-secondary">{{ t.sidebar_width ? t.sidebar_width + ' dp' : 'default' }}</span></label>
+          <input type="range" class="form-range" min="180" max="400" step="2" :value="t.sidebar_width || 232" @input="t.sidebar_width = +$event.target.value">
+          <button v-if="t.sidebar_width" class="btn btn-link btn-sm p-0" @click="t.sidebar_width = null">Use the default</button>
+        </div>
+        <div class="col-6">
+          <label class="form-label small mb-1 d-flex justify-content-between">Text size <span class="text-secondary">{{ t.font_size ? t.font_size + ' dp' : 'default' }}</span></label>
+          <input type="range" class="form-range" min="8" max="28" step="1" :value="t.font_size || 14" @input="t.font_size = +$event.target.value">
+          <button v-if="t.font_size" class="btn btn-link btn-sm p-0" @click="t.font_size = null">Use the default</button>
+        </div>
+      </div>
+
+      <template v-for="g in groups" :key="g.title">
+        <div class="group-title">{{ g.title }}</div>
+        <div v-for="c in g.keys" :key="c.k" :id="'row-' + c.k" class="crow" :class="{ focus: focusKey === c.k }" @mouseenter="hoverKey = c.k" @mouseleave="hoverKey = ''">
+          <input type="color" :value="eff[c.k]" @input="setColor(c.k, $event.target.value)" @focus="focusKey = c.k" @blur="focusKey = ''" :aria-label="c.label">
+          <div>
+            <div class="lab">{{ c.label }}
+              <span v-if="ratio[c.k]" class="cr" :class="ratio[c.k] >= 4.5 ? 'ok' : 'low'" :title="'Contrast ' + c.against">{{ ratio[c.k].toFixed(1) }}:1</span>
+              <span v-if="c.auto && !isSet(c.k)" class="badge text-bg-secondary" style="font-size:.62rem">auto</span>
+            </div>
+            <div class="help">{{ c.help }}</div>
+          </div>
+          <div class="d-flex align-items-center gap-1">
+            <button v-if="c.auto && isSet(c.k)" class="btn btn-outline-secondary auto-btn" @click="unset(c.k)" title="Follow the other colors again">Auto</button>
+            <input class="form-control hex" :class="{ bad: badKey === c.k }" :value="eff[c.k]" spellcheck="false" maxlength="7" @change="hexInput(c.k, $event)" @focus="focusKey = c.k" @blur="focusKey = ''">
+          </div>
+        </div>
+        <div v-if="g.scrim" class="px-1 pt-1">
+          <label class="form-label small mb-0 d-flex justify-content-between">Veil strength <span class="text-secondary">{{ scrimAlpha }}%</span></label>
+          <input type="range" class="form-range" min="0" max="100" :value="scrimAlpha" @input="setScrimAlpha(+$event.target.value)">
+        </div>
+      </template>
+
+      <div class="d-grid gap-2 mt-4">
+        <button class="btn btn-mv" @click="exportFile"><i class="bi bi-download me-1"></i>Export the theme file</button>
+        <button class="btn btn-outline-secondary btn-sm" @click="copyJson"><i class="bi me-1" :class="copied ? 'bi-check2' : 'bi-clipboard'"></i>{{ copied ? 'Copied' : 'Copy the JSON' }}</button>
+      </div>
+    </div>
+
+    <!-- preview -->
+    <div class="stage">
+      <div class="d-flex flex-wrap align-items-center gap-2 justify-content-between">
+        <div class="tabs">
+          <button v-for="v in views" :key="v.id" :class="{ on: view === v.id }" @click="view = v.id"><i class="bi me-1" :class="v.icon"></i>{{ v.name }}</button>
+        </div>
+        <div class="hint d-none d-md-block"><i class="bi bi-hand-index me-1"></i>Click a part of the preview to find its color. Point at a color to see where it is used.</div>
+      </div>
+
+      <textarea v-if="view === 'json'" class="form-control json" readonly :value="json" spellcheck="false"></textarea>
+
+      <div v-else class="pv" :style="vars" @click="pick($event)">
+        <div class="pv-body">
+          <aside class="pv-side" data-c="sidebar border" :style="{ width: (t.sidebar_width || 232) + 'px' }">
+            <div class="pv-brand" data-c="text"><i class="bi bi-vinyl-fill" data-c="text"></i>mozvox</div>
+            <div class="pv-nav">
+              <div class="pv-item hov" data-c="hover"><i class="bi bi-house-fill"></i><span data-c="text">Home</span></div>
+              <div class="pv-item active" data-c="selection accent"><i class="bi bi-music-note-beamed"></i>Library <small data-c="muted">12k</small></div>
+              <div class="pv-item" data-c="text"><i class="bi bi-list-ul"></i>Queue <small data-c="muted">15</small></div>
+              <div class="pv-item" data-c="text"><i class="bi bi-heart-fill"></i>Favorites</div>
+            </div>
+            <div class="pv-cap" data-c="muted">PLAYLISTS</div>
+            <div class="pv-nav">
+              <div class="pv-item" data-c="text"><span class="pv-th" style="background:linear-gradient(135deg,#1b1464,#d4145a)"></span>Late Night Drive</div>
+              <div class="pv-item" data-c="text"><span class="pv-th" style="background:linear-gradient(135deg,#0f6b5c,#f2c14e)"></span>Deep Focus</div>
+              <div class="pv-item" data-c="text"><span class="pv-th" style="background:linear-gradient(135deg,#8d0801,#1b1b1e)"></span>Workout</div>
+              <div class="pv-item" data-c="text"><span class="pv-th" style="background:var(--c-surface);display:grid;place-items:center;font-size:.8em;font-weight:700" data-c="surface">H</span>Heavy Rotation <i class="bi bi-magic ms-auto" data-c="muted" style="color:var(--c-muted)"></i></div>
+            </div>
+          </aside>
+          <main class="pv-main">
+            <div class="pv-top" data-c="sidebar border">
+              <div class="pv-search" data-c="background border muted"><i class="bi bi-search me-2"></i>Search the library</div>
+              <i class="bi bi-folder-fill" data-c="text"></i><i class="bi bi-arrow-repeat" data-c="text"></i><i class="bi bi-gear-fill" data-c="text"></i>
+            </div>
+
+            <div v-if="view === 'stats'" class="pv-stat">
+              <div class="pv-tiles">
+                <div class="pv-tile" data-c="surface" v-for="s in tiles" :key="s[1]"><b data-c="text">{{ s[0] }}</b><span data-c="muted">{{ s[1] }}</span></div>
+              </div>
+              <div class="pv-chart" data-c="surface"><h6 data-c="text">Listening time</h6>
+                <div class="pv-bars" data-c="chart"><i v-for="h in bars" :key="h" :style="{ height: h + '%' }"></i></div></div>
+            </div>
+
+            <div v-else class="pv-cols">
+              <div class="pv-list">
+                <div v-for="(r, i) in rows" :key="r[0]" class="pv-row" :class="{ play: i === 1, hov: i === 3 }" :data-c="i === 1 ? 'selection' : i === 3 ? 'hover' : undefined">
+                  <span class="n" data-c="muted"><i v-if="i === 1" class="bi bi-play-fill" data-c="accent" style="color:var(--c-accent)"></i><template v-else>{{ i + 1 }}</template></span>
+                  <span class="cv" :style="{ background: r[3] }"></span>
+                  <span class="t"><b :data-c="i === 1 ? 'accent' : 'text'">{{ r[0] }}</b><span data-c="muted">{{ r[1] }}</span></span>
+                  <i v-if="i === 4" class="bi bi-heart-fill heart" data-c="accent"></i>
+                  <span class="f" data-c="muted">MP3</span><span class="d" data-c="muted">{{ r[2] }}</span>
+                </div>
+              </div>
+              <div v-if="view === 'lyrics'" class="pv-lyr">
+                <header data-c="text"><span>Lyrics</span><span><i class="bi bi-x-lg"></i></span></header>
+                <div class="lines">
+                  <span data-c="lyrics_line" style="color:var(--c-lyric-line)">Headlights paint the avenue</span>
+                  <span data-c="lyrics_line" style="color:var(--c-lyric-line)">Every window glows in blue</span>
+                  <span data-c="lyrics_word" style="color:var(--c-lyric-word);font-size:1.15em">We are drifting through the night</span>
+                  <span data-c="lyrics_text" style="color:var(--c-lyric-text)">Chasing signs of pink and white</span>
+                  <span data-c="lyrics_text" style="color:var(--c-lyric-text)">Turn the radio up high</span>
+                  <span data-c="lyrics_text" style="color:var(--c-lyric-text)">Let the city pass us by</span>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+
+        <div class="pv-player" data-c="surface border">
+          <div class="now"><span class="cv" style="background:linear-gradient(135deg,#1b1464,#d4145a)"></span><div style="min-width:0"><b data-c="text">Neon Streets</b><span data-c="muted">Aurora Vale · Night Drive</span></div></div>
+          <div class="mid">
+            <div class="pv-ctl" data-c="text"><i class="bi bi-shuffle"></i><i class="bi bi-skip-start-fill"></i><span class="pv-play" data-c="text background"><i class="bi bi-pause-fill"></i></span><i class="bi bi-skip-end-fill"></i><i class="bi bi-repeat"></i></div>
+            <div class="pv-bar"><span data-c="muted">1:12</span><span class="pv-track" data-c="border accent"><i></i></span><span data-c="muted">3:08</span></div>
+          </div>
+          <div class="vol"><i class="bi bi-volume-up-fill" data-c="text"></i><span class="pv-track" data-c="border accent"><i></i></span></div>
+        </div>
+
+        <div v-if="view === 'dialog'" class="pv-veil" data-c="scrim">
+          <div class="pv-dlg" data-c="background border">
+            <h5 data-c="text">Settings</h5>
+            <div class="pv-dtabs"><span class="on" data-c="accent">Appearance</span><span data-c="muted">Library</span><span data-c="muted">Playback</span></div>
+            <div class="pv-field"><span data-c="text">Theme</span><span class="pv-select" data-c="surface border">{{ t.name || 'My theme' }} <i class="bi bi-chevron-down" data-c="muted"></i></span></div>
+            <div class="pv-field"><span data-c="text">Show the header above lists</span><span class="pv-toggle" data-c="accent accent_text"></span></div>
+            <div class="pv-btns">
+              <span class="pv-btn dng" data-c="danger surface border">Delete playlist</span>
+              <span class="d-flex gap-2"><span class="pv-btn" data-c="surface border text">Cancel</span><span class="pv-btn pri" data-c="accent accent_text">Done</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- how to use -->
+  <section id="guide" class="guide">
+    <div class="container" style="max-width: 62rem">
+      <div class="kicker mb-2"><i class="bi bi-book me-1"></i>How to use</div>
+      <h2 class="mb-4">Make a theme in five steps</h2>
+      <div class="step"><div class="no">1</div><div><h5 class="mb-1">Pick a preset</h5><p class="text-secondary mb-0">Start from the built-in Light or Dark, or from one of the themes that come with mozvox. Or choose <b>Import</b> (or drop a file on the page) to change a theme file you already have.</p></div></div>
+      <div class="step"><div class="no">2</div><div><h5 class="mb-1">Change the colors</h5><p class="text-secondary mb-0">Click a color square or type a hex code like <code>#2e3440</code>. The preview changes at once. Not sure which color is which? Point at a color to see where it is used, or click a part of the preview to jump to its color. A small badge shows if text is hard to read on its background.</p></div></div>
+      <div class="step"><div class="no">3</div><div><h5 class="mb-1">Check every screen</h5><p class="text-secondary mb-0">Use the tabs above the preview to see the library, the lyrics, the statistics and a dialog. Colors marked <b>auto</b> follow the others until you change them.</p></div></div>
+      <div class="step"><div class="no">4</div><div><h5 class="mb-1">Export the file</h5><p class="text-secondary mb-0">Choose <b>Export</b>. You get a <code>.json</code> file named after your theme. Your work is also saved in this browser, so you can come back later.</p></div></div>
+      <div class="step"><div class="no">5</div><div>
+        <h5 class="mb-1">Put it in mozvox</h5>
+        <p class="text-secondary mb-2">Copy the file into the themes folder of mozvox. Make the folder if it is not there.</p>
+        <p class="mb-1" :class="os === 'windows' ? 'fw-semibold' : 'text-secondary'"><i class="bi bi-windows me-1"></i>Windows: <code class="path">%APPDATA%\mozvox\themes\</code></p>
+        <p class="mb-2" :class="os === 'linux' ? 'fw-semibold' : 'text-secondary'"><i class="bi bi-terminal me-1"></i>Linux: <code class="path">~/.config/mozvox/themes/</code></p>
+        <p class="text-secondary mb-0">Then open mozvox, press <kbd>Ctrl</kbd> <kbd>,</kbd> for Settings, go to <b>Appearance → Theme</b>, and choose your theme by its name.</p>
+      </div></div>
+
+      <h4 class="mt-5 mb-3">What is in the file</h4>
+      <p class="text-secondary">A theme is a small JSON file. Colors are written as <code>#rrggbb</code> (or <code>#rgb</code>). Anything you leave out comes from the base theme.</p>
+      <div class="table-responsive">
+        <table class="table keytable align-middle">
+          <tbody>
+            <tr><td><code>name</code></td><td>The name shown in Settings. Without it the file name is used.</td></tr>
+            <tr><td><code>base</code></td><td><code>"light"</code> or <code>"dark"</code>. The colors you leave out come from it.</td></tr>
+            <tr><td><code>sidebar_width</code></td><td>Optional. The width of the sidebar, from 180 to 400.</td></tr>
+            <tr><td><code>font_size</code></td><td>Optional. The size of the text, from 8 to 28.</td></tr>
+            <tr v-for="c in allKeys" :key="c.k"><td><code>colors.{{ c.k }}</code></td><td>{{ c.help }}<span v-if="c.auto" class="text-secondary"> Optional: it follows {{ c.follows }} if you leave it out.</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <pre class="p-3 rounded border small" style="background: var(--bs-tertiary-bg)">{{ sample }}</pre>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+<script>
+  if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.setAttribute('data-bs-theme', 'dark');
+</script>
+<script>
+// The themes that come with mozvox (themes/*.json of the program).
+const BUNDLED = {
+ "catppuccin-latte": {
+  "name": "Catppuccin Latte",
+  "base": "light",
+  "colors": {
+   "background": "#eff1f5",
+   "surface": "#e6e9ef",
+   "sidebar": "#dce0e8",
+   "text": "#4c4f69",
+   "muted": "#5c5f77",
+   "accent": "#7328d6",
+   "accent_text": "#eff1f5",
+   "selection": "#ccd0da",
+   "hover": "#e6e9ef",
+   "border": "#ccd0da",
+   "danger": "#d20f39",
+   "chart": "#1e66f5"
+  }
+ },
+ "catppuccin-mocha": {
+  "name": "Catppuccin Mocha",
+  "base": "dark",
+  "colors": {
+   "background": "#1e1e2e",
+   "surface": "#313244",
+   "sidebar": "#181825",
+   "text": "#cdd6f4",
+   "muted": "#a6adc8",
+   "accent": "#cba6f7",
+   "accent_text": "#1e1e2e",
+   "selection": "#45475a",
+   "hover": "#2a2b3c",
+   "border": "#45475a",
+   "danger": "#f38ba8",
+   "chart": "#89b4fa"
+  }
+ },
+ "dracula": {
+  "name": "Dracula",
+  "base": "dark",
+  "colors": {
+   "background": "#282a36",
+   "surface": "#343746",
+   "sidebar": "#21222c",
+   "text": "#f8f8f2",
+   "muted": "#aeb4d0",
+   "accent": "#bd93f9",
+   "accent_text": "#21222c",
+   "selection": "#44475a",
+   "hover": "#313442",
+   "border": "#44475a",
+   "danger": "#ff5555",
+   "chart": "#bd93f9"
+  }
+ },
+ "gruvbox-dark": {
+  "name": "Gruvbox Dark",
+  "base": "dark",
+  "colors": {
+   "background": "#282828",
+   "surface": "#32302f",
+   "sidebar": "#1d2021",
+   "text": "#ebdbb2",
+   "muted": "#a89984",
+   "accent": "#fabd2f",
+   "accent_text": "#282828",
+   "selection": "#504945",
+   "hover": "#3c3836",
+   "border": "#504945",
+   "danger": "#fb4934",
+   "chart": "#fabd2f"
+  }
+ },
+ "gruvbox-light": {
+  "name": "Gruvbox Light",
+  "base": "light",
+  "colors": {
+   "background": "#fbf1c7",
+   "surface": "#f2e5bc",
+   "sidebar": "#ebdbb2",
+   "text": "#3c3836",
+   "muted": "#665c54",
+   "accent": "#9d3a03",
+   "accent_text": "#fbf1c7",
+   "selection": "#e0d0a8",
+   "hover": "#f2e5bc",
+   "border": "#d5c4a1",
+   "danger": "#9d0006",
+   "chart": "#af3a03"
+  }
+ },
+ "monokai": {
+  "name": "Monokai",
+  "base": "dark",
+  "colors": {
+   "background": "#272822",
+   "surface": "#34352d",
+   "sidebar": "#1e1f1a",
+   "text": "#f8f8f2",
+   "muted": "#b3af98",
+   "accent": "#a6e22e",
+   "accent_text": "#272822",
+   "selection": "#49483e",
+   "hover": "#3e3d32",
+   "border": "#49483e",
+   "danger": "#f92672",
+   "chart": "#66d9ef"
+  }
+ },
+ "nord": {
+  "name": "Nord",
+  "base": "dark",
+  "colors": {
+   "background": "#2e3440",
+   "surface": "#3b4252",
+   "sidebar": "#272c36",
+   "text": "#eceff4",
+   "muted": "#a9b3c4",
+   "accent": "#88c0d0",
+   "accent_text": "#2e3440",
+   "selection": "#434c5e",
+   "hover": "#353c4a",
+   "border": "#4c566a",
+   "danger": "#bf616a",
+   "chart": "#88c0d0"
+  }
+ },
+ "one-dark": {
+  "name": "One Dark",
+  "base": "dark",
+  "colors": {
+   "background": "#282c34",
+   "surface": "#2f343f",
+   "sidebar": "#21252b",
+   "text": "#dcdfe4",
+   "muted": "#9da5b4",
+   "accent": "#61afef",
+   "accent_text": "#21252b",
+   "selection": "#3e4451",
+   "hover": "#2c313a",
+   "border": "#3e4451",
+   "danger": "#e06c75",
+   "chart": "#61afef"
+  }
+ },
+ "redmond": {
+  "name": "Redmond",
+  "base": "light",
+  "sidebar_width": 210,
+  "font_size": 13,
+  "colors": {
+   "background": "#ffffff",
+   "surface": "#c0c0c0",
+   "sidebar": "#c0c0c0",
+   "text": "#000000",
+   "muted": "#404040",
+   "accent": "#000080",
+   "accent_text": "#ffffff",
+   "selection": "#c8d4ee",
+   "hover": "#e6e6e6",
+   "border": "#808080",
+   "scrim": "#00000055",
+   "danger": "#c00000",
+   "chart": "#000080",
+   "lyrics_line": "#000000",
+   "lyrics_word": "#000080",
+   "lyrics_text": "#404040"
+  }
+ },
+ "solarized-dark": {
+  "name": "Solarized Dark",
+  "base": "dark",
+  "colors": {
+   "background": "#002b36",
+   "surface": "#073642",
+   "sidebar": "#00212b",
+   "text": "#eee8d5",
+   "muted": "#93a1a1",
+   "accent": "#2aa198",
+   "accent_text": "#002b36",
+   "selection": "#0b4a57",
+   "hover": "#06313c",
+   "border": "#0e4655",
+   "danger": "#dc322f",
+   "chart": "#268bd2"
+  }
+ },
+ "solarized-light": {
+  "name": "Solarized Light",
+  "base": "light",
+  "colors": {
+   "background": "#fdf6e3",
+   "surface": "#eee8d5",
+   "sidebar": "#f5eedb",
+   "text": "#073642",
+   "muted": "#4d6168",
+   "accent": "#1c6aa0",
+   "accent_text": "#fdf6e3",
+   "selection": "#e4dcc4",
+   "hover": "#f3ecd8",
+   "border": "#ddd6c1",
+   "danger": "#b8201e",
+   "chart": "#268bd2"
+  }
+ },
+ "tokyo-night": {
+  "name": "Tokyo Night",
+  "base": "dark",
+  "colors": {
+   "background": "#1a1b26",
+   "surface": "#24283b",
+   "sidebar": "#16161e",
+   "text": "#c0caf5",
+   "muted": "#9aa5ce",
+   "accent": "#7aa2f7",
+   "accent_text": "#1a1b26",
+   "selection": "#33467c",
+   "hover": "#202331",
+   "border": "#2f3549",
+   "danger": "#f7768e",
+   "chart": "#7aa2f7"
+  }
+ },
+ "winamp-classic": {
+  "name": "Winamp Classic",
+  "base": "dark",
+  "sidebar_width": 200,
+  "colors": {
+   "background": "#14141c",
+   "surface": "#23233a",
+   "sidebar": "#0c0c12",
+   "text": "#00e000",
+   "muted": "#6fbf6f",
+   "accent": "#00e000",
+   "accent_text": "#000000",
+   "selection": "#1f3a1f",
+   "hover": "#1c1c2a",
+   "border": "#3a3a55",
+   "danger": "#ff4040",
+   "chart": "#00e000"
+  }
+ }
+};
+
+// The built-in palettes of mozvox, for the colors a theme leaves out.
+const BASE = {
+  light: { background: '#ffffff', surface: '#f4f5f7', sidebar: '#eceef2', border: '#d9dce3', text: '#1d1f24', muted: '#656a75', accent: '#3f51b5', accent_text: '#ffffff', selection: '#dfe3f5', hover: '#eef0f8', danger: '#c62828' },
+  dark:  { background: '#16181d', surface: '#1f2229', sidebar: '#1b1e24', border: '#31353f', text: '#e6e8ee', muted: '#9aa0ad', accent: '#8c9eff', accent_text: '#10131a', selection: '#2f3650', hover: '#262a34', danger: '#ef5350' },
+};
+const MAIN = Object.keys(BASE.light);
+const OPTIONAL = { chart: 'accent', lyrics_line: 'text', lyrics_word: 'accent', lyrics_text: 'muted' };
+const KNOWN = [...MAIN, ...Object.keys(OPTIONAL), 'scrim'];
+
+const GROUPS = [
+  { title: 'Window', keys: [
+    { k: 'background', label: 'Background', help: 'The window, the lists and the dialogs.' },
+    { k: 'surface', label: 'Surface', help: 'The player bar, cards, inputs and buttons.' },
+    { k: 'sidebar', label: 'Sidebar', help: 'The sidebar and the bar on top.' },
+    { k: 'border', label: 'Border', help: 'Thin lines and the empty part of the sliders.' } ] },
+  { title: 'Text', keys: [
+    { k: 'text', label: 'Text', help: 'The main text and icons.', against: 'against the background', vs: 'background' },
+    { k: 'muted', label: 'Muted text', help: 'Artists, times and small notes.', against: 'against the background', vs: 'background' } ] },
+  { title: 'Accent', keys: [
+    { k: 'accent', label: 'Accent', help: 'The playing song, the progress bar and the main button.', against: 'against the background', vs: 'background' },
+    { k: 'accent_text', label: 'Text on accent', help: 'Text and icons on top of the accent.', against: 'against the accent', vs: 'accent' },
+    { k: 'selection', label: 'Selection', help: 'The selected row and the current page.' },
+    { k: 'hover', label: 'Hover', help: 'A row under the mouse.' } ] },
+  { title: 'More', keys: [
+    { k: 'danger', label: 'Danger', help: 'Delete and error messages.' },
+    { k: 'chart', label: 'Chart', help: 'The bars of the statistics.', auto: true, follows: 'the accent' } ] },
+  { title: 'Lyrics', keys: [
+    { k: 'lyrics_line', label: 'Lyrics: other lines', help: 'The lines around the current one.', auto: true, follows: 'the text color' },
+    { k: 'lyrics_word', label: 'Lyrics: current line', help: 'The line that is being sung.', auto: true, follows: 'the accent' },
+    { k: 'lyrics_text', label: 'Lyrics: next lines', help: 'The lines that come next.', auto: true, follows: 'the muted text' } ] },
+  { title: 'Dialog veil', scrim: true, keys: [
+    { k: 'scrim', label: 'Veil', help: 'The shade behind a dialog.', auto: true, follows: 'a dark, see-through black' } ] },
+];
+
+const hex6 = s => {
+  if (typeof s !== 'string') return null;
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(s.trim());
+  if (!m) return null;
+  let h = m[1].toLowerCase();
+  if (h.length === 3) h = [...h].map(c => c + c).join('');
+  return '#' + h.slice(0, 6);
+};
+const lum = h => {
+  const v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+};
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const slug = s => (s || 'my-theme').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'my-theme';
+
+// A theme file (or a preset) as the state of the designer, plus the problems found in it.
+function fromFile(d, problems) {
+  const t = { name: String(d.name || ''), base: d.base === 'dark' ? 'dark' : 'light', sidebar_width: null, font_size: null, colors: {}, scrim: null };
+  if (+d.sidebar_width) t.sidebar_width = Math.min(400, Math.max(180, Math.round(+d.sidebar_width)));
+  if (+d.font_size >= 8 && +d.font_size <= 28) t.font_size = Math.round(+d.font_size);
+  const b = BASE[t.base];
+  for (const k of MAIN) t.colors[k] = b[k];
+  for (const k of Object.keys(OPTIONAL)) t.colors[k] = null;
+  for (const [k, v] of Object.entries(d.colors || {})) {
+    if (!KNOWN.includes(k)) { problems && problems.push(`Unknown color “${k}” was skipped.`); continue; }
+    const h = hex6(v);
+    if (!h) { problems && problems.push(`“${k}”: ${JSON.stringify(v)} is not a #rrggbb color.`); continue; }
+    if (k === 'scrim') { const a = /^#[0-9a-f]{8}$/i.test(v.trim()) ? parseInt(v.trim().slice(7, 9), 16) : 0x66; t.scrim = { hex: h, alpha: Math.round(a / 2.55) }; }
+    else t.colors[k] = h;
+  }
+  return t;
+}
+
+Vue.createApp({
+  data() {
+    const ua = navigator.userAgent;
+    const presets = [
+      { id: 'light', name: 'Light', file: { name: 'Light', base: 'light', colors: {} } },
+      { id: 'dark', name: 'Dark', file: { name: 'Dark', base: 'dark', colors: {} } },
+      ...Object.entries(BUNDLED).map(([id, f]) => ({ id, name: f.name || id, file: f })),
+    ].map(p => { const t = fromFile(p.file); const sw = [t.colors.background, t.colors.sidebar, t.colors.accent, t.colors.text]; return { ...p, sw }; });
+    // The work of the last visit comes back; a new visitor starts from Nord.
+    let t = fromFile(BUNDLED.nord), preset = 'nord';
+    try {
+      const saved = JSON.parse(localStorage.getItem('mozvox-theme') || 'null');
+      if (saved && saved.t && saved.t.colors && MAIN.every(k => hex6(saved.t.colors[k]))) { t = saved.t; preset = saved.preset || ''; }
+    } catch (e) { /* nothing saved, or the storage is off */ }
+    return {
+      dark: document.documentElement.getAttribute('data-bs-theme') === 'dark',
+      os: /Windows/i.test(ua) ? 'windows' : /Linux|X11/i.test(ua) && !/Android/i.test(ua) ? 'linux' : 'other',
+      presets, preset, t, groups: GROUPS, allKeys: GROUPS.flatMap(g => g.keys),
+      view: 'library', views: [
+        { id: 'library', name: 'Library', icon: 'bi-music-note-beamed' }, { id: 'lyrics', name: 'Lyrics', icon: 'bi-chat-quote' },
+        { id: 'stats', name: 'Statistics', icon: 'bi-bar-chart' }, { id: 'dialog', name: 'Dialog', icon: 'bi-window' }, { id: 'json', name: 'File', icon: 'bi-braces' } ],
+      focusKey: '', hoverKey: '', badKey: '', problems: [], copied: false, dragging: false,
+      rows: [['Neon Streets', 'Aurora Vale', '3:08', 'linear-gradient(135deg,#1b1464,#d4145a)'], ['Midnight Run', 'Aurora Vale', '3:31', 'linear-gradient(135deg,#1b1464,#d4145a)'],
+        ['Afterglow', 'Aurora Vale', '3:54', 'linear-gradient(135deg,#1b1464,#d4145a)'], ['Low Tide', 'The Quiet Harbor', '3:07', 'linear-gradient(135deg,#0f6b5c,#f2c14e)'],
+        ['Lantern', 'The Quiet Harbor', '3:30', 'linear-gradient(135deg,#0f6b5c,#f2c14e)'], ['Pollen', 'Echo Garden', '3:06', 'linear-gradient(135deg,#3a0ca3,#4cc9f0)'],
+        ['Signal Flowers', 'Echo Garden', '3:29', 'linear-gradient(135deg,#3a0ca3,#4cc9f0)'], ['Greenhouse', 'Echo Garden', '3:52', 'linear-gradient(135deg,#3a0ca3,#4cc9f0)']],
+      tiles: [['426 h', 'Listened'], ['8,052', 'Plays'], ['1,871', 'Different songs'], ['10%', 'Skip rate']],
+      bars: [8, 14, 12, 22, 30, 26, 38, 44, 40, 52, 60, 56, 70, 66, 82, 100, 74, 64, 58, 70],
+    };
+  },
+  computed: {
+    // The color of every part, the left-out ones filled in as mozvox does.
+    eff() {
+      const t = this.t, e = {};
+      for (const k of MAIN) e[k] = t.colors[k];
+      for (const [k, f] of Object.entries(OPTIONAL)) e[k] = t.colors[k] || e[f];
+      e.scrim = t.scrim ? t.scrim.hex : '#000000';
+      return e;
+    },
+    scrimAlpha() { return this.t.scrim ? this.t.scrim.alpha : 40; },
+    vars() {
+      const e = this.eff, v = { '--fs': (this.t.font_size || 14) + 'px' };
+      for (const k of MAIN) v['--c-' + k.replace('_', '-')] = e[k];
+      v['--c-chart'] = e.chart; v['--c-lyric-line'] = e.lyrics_line; v['--c-lyric-word'] = e.lyrics_word; v['--c-lyric-text'] = e.lyrics_text;
+      const a = this.scrimAlpha / 100, h = e.scrim;
+      v['--c-scrim'] = `rgba(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)}, ${a})`;
+      return v;
+    },
+    ratio() {
+      const e = this.eff, r = {};
+      for (const g of GROUPS) for (const c of g.keys) if (c.vs) r[c.k] = contrast(e[c.k], e[c.vs]);
+      return r;
+    },
+    // The parts that use the color under the pointer or in the editor get a dashed outline.
+    hlCss() {
+      const k = this.hoverKey || this.focusKey;
+      return k ? `.pv [data-c~="${k}"] { outline: 2px dashed #ff2d8a; outline-offset: -2px; }` : '';
+    },
+    out() {
+      const t = this.t, colors = {};
+      for (const k of MAIN) colors[k] = t.colors[k];
+      for (const k of Object.keys(OPTIONAL)) if (t.colors[k]) colors[k] = t.colors[k];
+      if (t.scrim) colors.scrim = t.scrim.hex + Math.round(t.scrim.alpha * 255 / 100).toString(16).padStart(2, '0');
+      const o = { name: t.name || 'My theme', base: t.base };
+      if (t.sidebar_width) o.sidebar_width = t.sidebar_width;
+      if (t.font_size) o.font_size = t.font_size;
+      o.colors = colors;
+      return o;
+    },
+    json() { return JSON.stringify(this.out, null, 2) + '\n'; },
+    sample() { return JSON.stringify({ name: 'Nord', base: 'dark', sidebar_width: 232, colors: { background: '#2e3440', accent: '#88c0d0', text: '#eceff4' } }, null, 2); },
+  },
+  watch: {
+    t: { deep: true, handler() { try { localStorage.setItem('mozvox-theme', JSON.stringify({ t: this.t, preset: this.preset })); } catch (e) { /* storage is off */ } } },
+  },
+  methods: {
+    toggleDark() { this.dark = !this.dark; document.documentElement.setAttribute('data-bs-theme', this.dark ? 'dark' : 'light'); },
+    loadPreset(p) { this.preset = p.id; this.t = fromFile(p.file); },
+    setColor(k, v) {
+      const h = hex6(v); if (!h) return;
+      if (k === 'scrim') this.t.scrim = { hex: h, alpha: this.scrimAlpha };
+      else this.t.colors[k] = h;
+      this.badKey = '';
+    },
+    isSet(k) { return k === 'scrim' ? !!this.t.scrim : this.t.colors[k] != null; },
+    unset(k) { if (k === 'scrim') this.t.scrim = null; else this.t.colors[k] = null; },
+    setScrimAlpha(a) { this.t.scrim = { hex: this.eff.scrim, alpha: a }; },
+    hexInput(k, ev) {
+      const h = hex6(ev.target.value);
+      if (!h) { this.badKey = k; ev.target.value = this.eff[k]; setTimeout(() => { this.badKey = ''; }, 1200); return; }
+      this.setColor(k, h);
+    },
+    // A click on a part of the preview goes to the color of that part.
+    pick(ev) {
+      const el = ev.target.closest('[data-c]'); if (!el) return;
+      const k = el.getAttribute('data-c').split(' ').find(x => KNOWN.includes(x));
+      if (!k) return;
+      this.focusKey = k;
+      const row = document.getElementById('row-' + k);
+      if (row) { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); const i = row.querySelector('input[type=color]'); if (i) i.focus({ preventScroll: true }); }
+    },
+    exportFile() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([this.json], { type: 'application/json' }));
+      a.download = slug(this.t.name) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    },
+    async copyJson() {
+      try { await navigator.clipboard.writeText(this.json); this.copied = true; setTimeout(() => { this.copied = false; }, 1500); } catch (e) { this.view = 'json'; }
+    },
+    readText(text, name) {
+      let d; this.problems = [];
+      try { d = JSON.parse(text); } catch (e) { this.problems = [`${name || 'This file'} is not valid JSON: ${e.message}`]; return; }
+      if (!d || typeof d !== 'object' || Array.isArray(d)) { this.problems = ['A theme file is a JSON object with a “colors” part.']; return; }
+      const probs = []; this.t = fromFile(d, probs); this.preset = ''; this.problems = probs;
+      if (!d.name && name) this.t.name = name.replace(/\.json$/i, '');
+    },
+    onFile(ev) { const f = ev.target.files[0]; ev.target.value = ''; if (f) f.text().then(x => this.readText(x, f.name)); },
+    onDrop(ev) { this.dragging = false; const f = ev.dataTransfer.files[0]; if (f) f.text().then(x => this.readText(x, f.name)); },
+  },
+}).mount('#app');
+</script>
+</body>
+</html>
