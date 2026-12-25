@@ -30,8 +30,7 @@
     /* one grid: the logo and the bar share the first row, so their height and their line are the same */
     .tool { display: grid; grid-template-columns: 25rem minmax(0, 1fr); grid-template-rows: 3.5rem minmax(0, 1fr); height: 100dvh; min-height: 40rem; }
     .side, .right { display: contents; }
-    .side-head { grid-area: 1 / 1; display: flex; align-items: center; padding: 0 1.1rem; border-bottom: 1px solid var(--bs-border-color); border-right: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 80%, transparent); }
-    .controls { grid-area: 2 / 1; min-height: 0; overflow-y: auto; padding: 1rem 1.1rem 2rem; border-right: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 80%, transparent); }
+    .controls { grid-area: 1 / 1 / 3 / 2; min-height: 0; overflow-y: auto; padding: 1rem 1.1rem 2rem; border-right: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 80%, transparent); }
     .bar { grid-area: 1 / 2; display: flex; align-items: center; gap: .75rem; padding: 0 1.25rem; border-bottom: 1px solid var(--bs-border-color); background: color-mix(in srgb, var(--bs-body-bg) 85%, transparent); backdrop-filter: blur(8px); }
     .stage { grid-area: 2 / 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 1rem 1.25rem 1.25rem; gap: .75rem; }
     .group-title { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--bs-secondary-color); margin: 1.2rem 0 .4rem; }
@@ -141,7 +140,7 @@
       .tool { display: flex; flex-direction: column; height: auto; }
       .side, .right { display: flex; flex-direction: column; }
       .right { order: 1; } .side { order: 2; }
-      .side-head, .bar { height: 3.5rem; } .side-head { border-right: 0; }
+      .bar { height: 3.5rem; }
       .controls { overflow: visible; border-right: 0; border-top: 0; }
       .pv { min-height: 26rem; }
       .pv-lyr { display: none; }
@@ -157,7 +156,6 @@
   <div class="tool">
     <!-- the sidebar: the whole height of the screen -->
     <div class="side">
-      <div class="side-head"><a class="brand" href="../"><img src="../mozvox-256.png" alt="">mozvox</a></div>
       <div class="controls">
       <div class="alert alert-warning alert-dismissible py-2 small" v-if="problems.length">
         <div v-for="p in problems" :key="p">{{ p }}</div>
@@ -221,7 +219,9 @@
     <!-- the bar and the preview -->
     <div class="right">
     <div class="bar">
-      <strong>Theme designer</strong>
+      <a class="brand" href="../"><img src="../mozvox-256.png" alt="">mozvox</a>
+      <span class="text-secondary d-none d-md-inline">/</span>
+      <strong class="d-none d-md-inline">Theme designer</strong>
       <div class="ms-auto d-flex align-items-center gap-2">
         <a class="btn btn-sm btn-outline-secondary" href="#guide"><i class="bi bi-question-circle me-1"></i><span class="d-none d-sm-inline">How to use</span></a>
         <button class="btn btn-sm btn-outline-secondary" @click="showPresets = true"><i class="bi bi-palette me-1"></i><span class="d-none d-sm-inline">Presets</span></button>
