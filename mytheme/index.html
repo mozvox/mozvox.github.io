@@ -14,8 +14,8 @@
   <style>
     :root { --mv-accent: #3f51b5; --mv-pink: #e91e63; }
     [data-bs-theme=dark] { --mv-accent: #8c9eff; --mv-pink: #ff6b9d; }
-    html { scroll-behavior: smooth; }
     body { overflow-x: hidden; }
+    @media (min-width: 992px) { body { overflow-y: hidden; } }
     [v-cloak] { display: none; }
     body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
       background: radial-gradient(48rem 34rem at 100% 0%, color-mix(in srgb, var(--mv-accent) 14%, transparent), transparent), radial-gradient(44rem 30rem at 0% 100%, color-mix(in srgb, var(--mv-pink) 10%, transparent), transparent); }
@@ -127,8 +127,7 @@
     .pv-btn.dng { color: var(--c-danger); }
     .toast-note { position: absolute; left: 50%; transform: translateX(-50%); bottom: 5.8em; background: var(--c-text); color: var(--c-background); border-radius: 2em; padding: .35em 1em; font-size: .85em; }
 
-    .guide { padding: 4rem 0 5rem; }
-    .guide h2 { font-weight: 800; letter-spacing: -.02em; }
+    .modal-box.wide { width: min(54rem, 100%); }
     .step { display: flex; gap: 1rem; margin-bottom: 1.4rem; }
     .step .no { flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--mv-accent); color: #fff; display: grid; place-items: center; font-weight: 800; }
     [data-bs-theme=dark] .step .no { color: #10131f; }
@@ -223,7 +222,7 @@
       <span class="text-secondary d-none d-md-inline">/</span>
       <strong class="d-none d-md-inline">Theme designer</strong>
       <div class="ms-auto d-flex align-items-center gap-2">
-        <a class="btn btn-sm btn-outline-secondary" href="#guide"><i class="bi bi-question-circle me-1"></i><span class="d-none d-sm-inline">How to use</span></a>
+        <button class="btn btn-sm btn-outline-secondary" @click="showGuide = true"><i class="bi bi-question-circle me-1"></i><span class="d-none d-sm-inline">How to use</span></button>
         <button class="btn btn-sm btn-outline-secondary" @click="showPresets = true"><i class="bi bi-palette me-1"></i><span class="d-none d-sm-inline">Presets</span></button>
         <input ref="file" type="file" accept=".json,application/json" hidden @change="onFile">
         <button class="btn btn-sm btn-outline-secondary" @click="$refs.file.click()"><i class="bi bi-upload me-1"></i><span class="d-none d-sm-inline">Import</span></button>
@@ -345,10 +344,11 @@
   </div>
 
   <!-- how to use -->
-  <section id="guide" class="guide">
-    <div class="container" style="max-width: 62rem">
+  <div v-if="showGuide" class="modal-bk" @click.self="showGuide = false">
+    <div class="modal-box wide guide" role="dialog" aria-label="How to use">
+      <button class="btn-close float-end" @click="showGuide = false" aria-label="Close"></button>
       <div class="kicker mb-2"><i class="bi bi-book me-1"></i>How to use</div>
-      <h2 class="mb-4">Make a theme in five steps</h2>
+      <h4 class="mb-4">Make a theme in five steps</h4>
       <div class="step"><div class="no">1</div><div><h5 class="mb-1">Pick a preset</h5><p class="text-secondary mb-0">Start from the built-in Light or Dark, or from one of the themes that come with mozvox. Or choose <b>Import</b> (or drop a file on the page) to change a theme file you already have.</p></div></div>
       <div class="step"><div class="no">2</div><div><h5 class="mb-1">Change the colors</h5><p class="text-secondary mb-0">Click a color square or type a hex code like <code>#2e3440</code>. The preview changes at once. Not sure which color is which? Point at a color to see where it is used, or click a part of the preview to jump to its color. A small badge shows if text is hard to read on its background.</p></div></div>
       <div class="step"><div class="no">3</div><div><h5 class="mb-1">Check every screen</h5><p class="text-secondary mb-0">Use the tabs above the preview to see the library, the lyrics, the statistics and a dialog. Colors marked <b>auto</b> follow the others until you change them.</p></div></div>
@@ -361,7 +361,7 @@
         <p class="text-secondary mb-0">Then open mozvox, press <kbd>Ctrl</kbd> <kbd>,</kbd> for Settings, go to <b>Appearance → Theme</b>, and choose your theme by its name.</p>
       </div></div>
 
-      <h4 class="mt-5 mb-3">What is in the file</h4>
+      <h5 class="mt-4 mb-2">What is in the file</h5>
       <p class="text-secondary">A theme is a small JSON file. Colors are written as <code>#rrggbb</code> (or <code>#rgb</code>). Anything you leave out comes from the base theme.</p>
       <div class="table-responsive">
         <table class="table keytable align-middle">
@@ -375,8 +375,9 @@
         </table>
       </div>
       <pre class="p-3 rounded border small" style="background: var(--bs-tertiary-bg)">{{ sample }}</pre>
+    
     </div>
-  </section>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
@@ -717,7 +718,7 @@ Vue.createApp({
       view: 'library', views: [
         { id: 'library', name: 'Library', icon: 'bi-music-note-beamed' }, { id: 'lyrics', name: 'Lyrics', icon: 'bi-chat-quote' },
         { id: 'stats', name: 'Statistics', icon: 'bi-bar-chart' }, { id: 'dialog', name: 'Dialog', icon: 'bi-window' }, { id: 'json', name: 'File', icon: 'bi-braces' } ],
-      focusKey: '', hoverKey: '', badKey: '', problems: [], copied: false, dragging: false, showPresets: false,
+      focusKey: '', hoverKey: '', badKey: '', problems: [], copied: false, dragging: false, showPresets: false, showGuide: false,
       rows: [['Neon Streets', 'Aurora Vale', '3:08', 'linear-gradient(135deg,#1b1464,#d4145a)'], ['Midnight Run', 'Aurora Vale', '3:31', 'linear-gradient(135deg,#1b1464,#d4145a)'],
         ['Afterglow', 'Aurora Vale', '3:54', 'linear-gradient(135deg,#1b1464,#d4145a)'], ['Low Tide', 'The Quiet Harbor', '3:07', 'linear-gradient(135deg,#0f6b5c,#f2c14e)'],
         ['Lantern', 'The Quiet Harbor', '3:30', 'linear-gradient(135deg,#0f6b5c,#f2c14e)'], ['Pollen', 'Echo Garden', '3:06', 'linear-gradient(135deg,#3a0ca3,#4cc9f0)'],
@@ -815,7 +816,7 @@ Vue.createApp({
     onFile(ev) { const f = ev.target.files[0]; ev.target.value = ''; if (f) f.text().then(x => this.readText(x, f.name)); },
     onDrop(ev) { this.dragging = false; const f = ev.dataTransfer.files[0]; if (f) f.text().then(x => this.readText(x, f.name)); },
   },
-  mounted() { addEventListener('keydown', e => { if (e.key === 'Escape') this.showPresets = false; }); },
+  mounted() { addEventListener('keydown', e => { if (e.key === 'Escape') { this.showPresets = false; this.showGuide = false; } }); },
 }).mount('#app');
 </script>
 </body>
